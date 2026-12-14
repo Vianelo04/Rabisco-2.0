@@ -9,6 +9,7 @@ import { FASES } from "../fases/index.js";
 import { criarMenu } from "../interface/menu/menu.js";
 import { criarPartida } from "../jogo/partida.js";
 import { TelaCelular } from "../interface/toque/telaCelular.js";
+import { aparelhoLeve, escalaDeRenderizacao } from "../interface/toque/aparelho.js";
 
 const FONTE_PRINCIPAL = '64px "Patrick Hand"';
 
@@ -26,6 +27,14 @@ function destravarSomNoGesto(audio) {
   });
 }
 
+function ajustarResolucao(engine, leve) {
+  const densidade = window.devicePixelRatio;
+  const escala = leve ? escalaDeRenderizacao({ largura: window.innerWidth, altura: window.innerHeight, densidade }) : 1;
+  const nivel = Math.round(100 / escala) / 100;
+  if (nivel !== engine.getHardwareScalingLevel()) engine.setHardwareScalingLevel(nivel);
+  else engine.resize();
+}
+
 async function carregarFonte() {
   await Promise.race([document.fonts.load(FONTE_PRINCIPAL), new Promise((r) => setTimeout(r, 2500))]);
 }
@@ -36,6 +45,8 @@ export async function iniciarAplicacao() {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
   const audio = new Audio();
   destravarSomNoGesto(audio);
+  const leve = aparelhoLeve();
+  ajustarResolucao(engine, leve);
 
   await carregarFonte();
   const havok = await HavokPhysics();
@@ -67,6 +78,7 @@ export async function iniciarAplicacao() {
         audio,
         entrada,
         tela,
+        leve,
         def,
         indice,
         dif: DIFICULDADES[difId] ?? DIFICULDADES.medio,
@@ -78,7 +90,7 @@ export async function iniciarAplicacao() {
   abrirMenu();
   document.getElementById("carregando")?.remove();
   engine.runRenderLoop(() => atual?.scene.render());
-  const redimensionar = () => engine.resize();
+  const redimensionar = () => ajustarResolucao(engine, leve);
   window.addEventListener("resize", redimensionar);
   window.addEventListener("orientationchange", () => setTimeout(redimensionar, 250));
 

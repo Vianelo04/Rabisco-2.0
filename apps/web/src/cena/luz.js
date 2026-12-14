@@ -1,6 +1,6 @@
 import { HemisphericLight, DirectionalLight, ShadowGenerator, Vector3, Color3 } from "@babylonjs/core";
 
-export function criarIluminacao(scene) {
+export function criarIluminacao(scene, { leve = false } = {}) {
   const ambiente = new HemisphericLight("ambiente", new Vector3(0, 1, -0.4), scene);
   ambiente.intensity = 0.5;
   ambiente.groundColor = new Color3(0.62, 0.6, 0.56);
@@ -13,9 +13,9 @@ export function criarIluminacao(scene) {
   luminaria.shadowMinZ = 1;
   luminaria.shadowMaxZ = 80;
 
-  const sombras = new ShadowGenerator(2048, luminaria);
+  const sombras = new ShadowGenerator(leve ? 1024 : 2048, luminaria);
   sombras.usePercentageCloserFiltering = true;
-  sombras.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  sombras.filteringQuality = leve ? ShadowGenerator.QUALITY_LOW : ShadowGenerator.QUALITY_MEDIUM;
   sombras.setDarkness(0.35);
   sombras.bias = 0.0015;
 

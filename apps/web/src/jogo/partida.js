@@ -18,18 +18,18 @@ import { VIDAS, GRAVIDADE, PASSO_FISICA } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
 import { formatarTempo } from "../nucleo/tempo.js";
 
-export function criarPartida({ engine, havok, audio, entrada, tela, def, indice, dif, acoes }) {
+export function criarPartida({ engine, havok, audio, entrada, tela, leve = false, def, indice, dif, acoes }) {
   entrada.limparAtalhos();
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
   scene.enablePhysics(new Vector3(0, GRAVIDADE, 0), new HavokPlugin(true, havok));
   const fisica = scene.getPhysicsEngine();
 
-  const brilho = new GlowLayer("brilho", scene, { blurKernelSize: 48 });
+  const brilho = new GlowLayer("brilho", scene, leve ? { blurKernelSize: 32, mainTextureRatio: 0.35 } : { blurKernelSize: 48 });
   brilho.intensity = 0.7;
 
   const cam = criarCamera(scene);
-  const luz = criarIluminacao(scene);
+  const luz = criarIluminacao(scene, { leve });
   const efeitos = new Efeitos(scene);
   const hud = new Hud(scene, { titulo: `${indice + 1}. ${def.materia}`, dificuldade: dif.nome }, entrada);
 
