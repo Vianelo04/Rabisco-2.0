@@ -18,6 +18,7 @@ export const FASES_OFICIAIS = Object.freeze(
     { id: "geografia", capitulo: "feira", tempoMinimoSegundos: 10 },
     { id: "fisica", capitulo: "feira", tempoMinimoSegundos: 11 },
     { id: "quimica", capitulo: "feira", tempoMinimoSegundos: 11 },
+    { id: "historia", capitulo: "contracapa", tempoMinimoSegundos: 11 },
   ].map((fase) => Object.freeze(fase))
 );
 

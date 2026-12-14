@@ -8,6 +8,7 @@ import { artes } from "./capitulo2/artes.js";
 import { geografia } from "./capitulo3/geografia.js";
 import { fisica } from "./capitulo3/fisica.js";
 import { quimica } from "./capitulo3/quimica.js";
+import { historia } from "./capitulo4/historia.js";
 
 export const CAPITULOS = [
   {
@@ -48,5 +49,18 @@ export const CAPITULOS = [
       "Use o vento a seu favor e desenhe paredes para se proteger dele.",
     ],
     fases: [geografia, fisica, quimica],
+  },
+  {
+    id: "contracapa",
+    numero: 4,
+    titulo: "A Contracapa",
+    mecanica: "giz",
+    cor: "#f08a24",
+    historia: [
+      "Cansado de fugir, Rabisco resolveu enfrentar a Borracha.",
+      "No fundo do estojo ele achou um giz de cera pesado: o que ele desenha cai de verdade.",
+      "Derrube pesos nos botões, abra os portões e prenda a Borracha de uma vez.",
+    ],
+    fases: [historia],
   },
 ];
