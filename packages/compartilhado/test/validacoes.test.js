@@ -8,6 +8,7 @@ import {
   validarDificuldade,
   validarEscopo,
   validarFase,
+  validarLimite,
   validarPais,
   validarTempo,
 } from "../src/index.js";
@@ -91,6 +92,14 @@ describe("outras validações", () => {
     expect(validarDificuldade("DIFICIL")).toEqual({ valido: false, erro: "dificuldade_invalida" });
     expect(validarEscopo("nacional").valido).toBe(true);
     expect(validarEscopo("estadual")).toEqual({ valido: false, erro: "escopo_invalido" });
+  });
+
+  it("valida o limite do ranking", () => {
+    expect(validarLimite(undefined)).toEqual({ valido: true, valor: 10 });
+    expect(validarLimite("")).toEqual({ valido: true, valor: 10 });
+    expect(validarLimite("25")).toEqual({ valido: true, valor: 25 });
+    expect(validarLimite(50)).toEqual({ valido: true, valor: 50 });
+    for (const limite of [0, 51, "51", "dez", 2.5, "-3"]) expect(validarLimite(limite)).toEqual({ valido: false, erro: "limite_invalido" });
   });
 
   it("tem mensagem em português para cada código de erro", () => {

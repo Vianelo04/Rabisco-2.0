@@ -37,6 +37,7 @@ export {
   validarFase,
   validarDificuldade,
   validarEscopo,
+  validarLimite,
   validarTempo,
 } from "./validacoes.js";
 export { MENSAGENS_DE_ERRO, mensagemDoErro } from "./erros.js";

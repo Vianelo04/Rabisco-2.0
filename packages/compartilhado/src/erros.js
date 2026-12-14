@@ -7,6 +7,7 @@ export const MENSAGENS_DE_ERRO = Object.freeze({
   fase_desconhecida: "Essa fase não faz parte do ranking.",
   dificuldade_invalida: "Dificuldade desconhecida.",
   escopo_invalido: "Escolha o ranking mundial ou nacional.",
+  limite_invalido: "O ranking mostra de 1 a 50 posições.",
   tempo_invalido: "Tempo inválido.",
   tempo_abaixo_do_minimo: "Esse tempo é rápido demais para ser verdade.",
   tempo_acima_do_maximo: "Esse tempo passou do limite de uma partida.",

@@ -1,7 +1,7 @@
 import { ehDificuldade } from "./dificuldades.js";
 import { faseOficial } from "./fases.js";
 import { CODIGOS_DOS_PAISES, normalizarCodigoDoPais } from "./paises.js";
-import { TEMPO_MAXIMO_MS, ehEscopo } from "./ranking.js";
+import { LIMITE_RANKING_MAXIMO, LIMITE_RANKING_PADRAO, TEMPO_MAXIMO_MS, ehEscopo } from "./ranking.js";
 
 export const APELIDO_MINIMO = 3;
 export const APELIDO_MAXIMO = 16;
@@ -47,6 +47,13 @@ export function validarDificuldade(dificuldade) {
 
 export function validarEscopo(escopo) {
   return ehEscopo(escopo) ? valido(escopo) : invalido("escopo_invalido");
+}
+
+export function validarLimite(limite) {
+  if (limite === undefined || limite === null || limite === "") return valido(LIMITE_RANKING_PADRAO);
+  const numero = typeof limite === "string" && /^\d+$/.test(limite) ? Number(limite) : limite;
+  if (!Number.isInteger(numero) || numero < 1 || numero > LIMITE_RANKING_MAXIMO) return invalido("limite_invalido");
+  return valido(numero);
 }
 
 export function validarTempo(faseId, tempoMs) {
