@@ -102,7 +102,7 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   const mostrar = (nome) => {
     for (const [n, tela] of Object.entries(telas)) tela.isVisible = n === nome;
     if (nome === "sumario") atualizarSumario();
-    const { botoes, ...opcoes } = navegaveis[nome]();
+    const { botoes, ...opcoes } = navegaveis[nome]?.() ?? { botoes: [] };
     navegacao.definir(botoes, opcoes);
   };
 
