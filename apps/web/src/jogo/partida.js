@@ -2,6 +2,7 @@ import { Scene, Vector3, Color4, HavokPlugin, GlowLayer } from "@babylonjs/core"
 
 import { Efeitos } from "./efeitos.js";
 import { Hud } from "../interface/hud.js";
+import { aoAcionar } from "../interface/componentes.js";
 import { Jogador } from "./jogador.js";
 import { Desenho } from "./desenho.js";
 import { Borracha } from "./borracha.js";
@@ -29,7 +30,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const cam = criarCamera(scene);
   const luz = criarIluminacao(scene);
   const efeitos = new Efeitos(scene);
-  const hud = new Hud(scene, { titulo: `${indice + 1}. ${def.materia}`, dificuldade: dif.nome });
+  const hud = new Hud(scene, { titulo: `${indice + 1}. ${def.materia}`, dificuldade: dif.nome }, entrada);
 
   const plataformas = new Map();
   const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas });
@@ -66,6 +67,8 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const borracha = new Borracha(scene, luz.sombras, efeitos.textura, dif.velBorracha);
   const obstaculos = new Obstaculos(scene, luz.sombras, fase.obstaculos);
   let paginaVirada = null;
+  let rodada = 0;
+  let virandoPagina = false;
   const controleMecanica =
     mecanica.instalar({ scene, jogo, jogador, desenho, fase, efeitos, audio, hud, sombras: luz.sombras, brilho }) ?? {};
   hud.mostrarPincel(desenho.pincel, desenho.pinceis.length > 1);
@@ -141,8 +144,10 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     audio.borracha(0);
     audio.vitoria();
     const recorde = progresso.concluir(indice, def.id, dif.id, jogo.tempo);
+    virandoPagina = true;
     virarPagina(scene, cam.camera).then((p) => {
       if (scene.isDisposed) return;
+      virandoPagina = false;
       paginaVirada = p;
       brilho.isEnabled = false;
       const final = !acoes.temProxima;
@@ -163,6 +168,8 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   function recomecar() {
     clearTimeout(esperaDaMorte);
     esperaDaMorte = null;
+    rodada++;
+    entrada.consumirPulo();
     desenho.limpar();
     obstaculos.limpar();
     fase.resetar();
@@ -196,6 +203,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   function pausar(sim) {
     if (jogo.estado === "fim") return;
     jogo.estado = sim ? "pausado" : "jogando";
+    entrada.consumirPulo();
     fisica.setTimeStep(sim ? 0 : PASSO_FISICA);
     audio.borracha(0);
     audio.riscar(false);
@@ -204,11 +212,11 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   }
 
   let acaoPrincipal = recomecar;
-  hud.botaoPrincipal.onPointerUpObservable.add(() => acaoPrincipal());
-  hud.botaoMenuFim.onPointerUpObservable.add(() => acoes.menu());
-  hud.botaoContinuar.onPointerUpObservable.add(() => pausar(false));
-  hud.botaoReiniciar.onPointerUpObservable.add(() => recomecar());
-  hud.botaoMenuPausa.onPointerUpObservable.add(() => acoes.menu());
+  aoAcionar(hud.botaoPrincipal, () => acaoPrincipal());
+  aoAcionar(hud.botaoMenuFim, () => acoes.menu());
+  aoAcionar(hud.botaoContinuar, () => pausar(false));
+  aoAcionar(hud.botaoReiniciar, () => recomecar());
+  aoAcionar(hud.botaoMenuPausa, () => acoes.menu());
 
   entrada.aoPressionar("KeyZ", () => desenho.desfazer());
   const trocarPincel = () => {
@@ -225,6 +233,10 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const alternarPausa = () => jogo.estado !== "fim" && pausar(jogo.estado !== "pausado");
   entrada.aoPressionar("Escape", alternarPausa);
   entrada.aoPressionar("KeyP", alternarPausa);
+  entrada.aoPressionar("KeyR", () => !virandoPagina && recomecar());
+  for (const codigo of ["Enter", "NumpadEnter"]) entrada.aoPressionar(codigo, () => hud.navegacao.confirmar());
+  for (const codigo of ["ArrowUp", "KeyW"]) entrada.aoPressionar(codigo, () => hud.navegacao.mover(-1));
+  for (const codigo of ["ArrowDown", "KeyS"]) entrada.aoPressionar(codigo, () => hud.navegacao.mover(1));
 
   let relogio = 0;
   const larguraFase = fase.saida.posicao.x - fase.spawn.x;

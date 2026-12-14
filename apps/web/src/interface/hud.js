@@ -1,7 +1,14 @@
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
 import { CORES } from "../cena/papel.js";
 import { formatarTempo } from "../nucleo/tempo.js";
-import { texto, botao } from "./componentes.js";
+import { texto, botao, criarNavegacao } from "./componentes.js";
+
+const DICAS = {
+  teclado: "segure o botão esquerdo para desenhar  ·  Z desfaz  ·  R recomeça  ·  ESC pausa  ·  M som",
+  toque: "arraste o dedo na página para desenhar",
+  controle: "use o mouse para desenhar  ·  A pula  ·  X desfaz  ·  START pausa",
+};
+const TROCA_DE_PINCEL = { teclado: "Q troca", toque: "toque ● para trocar", controle: "Y troca" };
 
 function painelDeTela(nome, fundo = "rgba(251, 247, 234, 0.9)") {
   const ret = new Rectangle(nome);
@@ -16,16 +23,23 @@ function painelDeTela(nome, fundo = "rgba(251, 247, 234, 0.9)") {
 }
 
 export class Hud {
-  constructor(scene, info) {
+  constructor(scene, info, entrada) {
     this.ui = AdvancedDynamicTexture.CreateFullscreenUI("hud", true, scene);
     this.ui.idealHeight = 900;
+    this.entrada = entrada;
+    this.navegacao = criarNavegacao(entrada);
     this._tempoAviso = 0;
     this._pulso = 0;
+    this._pincel = null;
 
     this._montarJogo(info);
     this._montarPausa();
     this._montarFim();
     this.mostrar("jogo");
+
+    const pararDeOuvir = entrada.aoMudarModo(() => this._atualizarDicas());
+    scene.onDisposeObservable.addOnce(pararDeOuvir);
+    this._atualizarDicas();
   }
 
   _montarJogo(info) {
@@ -100,10 +114,16 @@ export class Hud {
     this.rotuloPincel.isVisible = false;
     caixa.addControl(this.rotuloPincel);
 
-    const dica = texto("segure o botão esquerdo para desenhar  ·  Z desfaz  ·  ESC pausa  ·  M som", 26, "#5a5a5a");
-    dica.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-    dica.top = "-14px";
-    jogo.addControl(dica);
+    this.dica = texto("", 26, "#5a5a5a");
+    this.dica.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
+    this.dica.top = "-14px";
+    jogo.addControl(this.dica);
+  }
+
+  _atualizarDicas() {
+    const modo = this.entrada.modo;
+    this.dica.text = DICAS[modo] ?? DICAS.teclado;
+    if (this._pincel) this.rotuloPincel.text = `● ${this._pincel.nome}  (${TROCA_DE_PINCEL[modo] ?? TROCA_DE_PINCEL.teclado})`;
   }
 
   _montarPausa() {
@@ -138,6 +158,11 @@ export class Hud {
     this.telaPausa.isVisible = qual === "pausa";
     this.telaFim.isVisible = qual === "fim";
     this._aparecerFim = false;
+    const botoes = {
+      pausa: [this.botaoContinuar, this.botaoReiniciar, this.botaoMenuPausa],
+      fim: [this.botaoPrincipal, this.botaoMenuFim],
+    };
+    this.navegacao.definir(botoes[qual] ?? []);
   }
 
   mostrarFim(o) {
@@ -154,9 +179,10 @@ export class Hud {
   }
 
   mostrarPincel(pincel, comTroca) {
+    this._pincel = pincel;
     this.rotuloPincel.isVisible = comTroca;
-    this.rotuloPincel.text = `● ${pincel.nome}  (Q troca)`;
     this.rotuloPincel.color = pincel.cor;
+    this._atualizarDicas();
   }
 
   aviso(msg, duracao = 1.4) {

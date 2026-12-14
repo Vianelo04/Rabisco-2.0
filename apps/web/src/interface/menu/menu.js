@@ -11,12 +11,18 @@ import {
   StandardMaterial,
 } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
-import { texto, botao } from "../componentes.js";
+import { texto, botao, aoAcionar, criarNavegacao } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { progresso } from "../../nucleo/progresso.js";
 import { formatarTempo } from "../../nucleo/tempo.js";
 import { montarCaderno } from "./caderno3d.js";
+
+const CONTROLES = {
+  teclado: "A D / ← → andar  ·  ESPAÇO pular  ·  MOUSE desenhar\nZ desfazer  ·  R recomeçar  ·  ESC pausa  ·  M som",
+  toque: "◀ ▶ andar  ·  PULAR pular  ·  ↶ desfazer\narraste o dedo na página para desenhar",
+  controle: "analógico ou direcional anda  ·  A pula  ·  START pausa\nMOUSE desenha  ·  X desfaz  ·  Y troca o pincel",
+};
 
 export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = "capa" }) {
   const scene = new Scene(engine);
@@ -64,6 +70,8 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   ui.addControl(painel);
 
   const telas = {};
+  const navegaveis = {};
+  const navegacao = criarNavegacao(entrada);
   const novaTela = (nome) => {
     const pilha = new StackPanel(nome);
     pilha.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
@@ -74,6 +82,8 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   const mostrar = (nome) => {
     for (const [n, tela] of Object.entries(telas)) tela.isVisible = n === nome;
     if (nome === "sumario") atualizarSumario();
+    const { botoes, ...opcoes } = navegaveis[nome]();
+    navegacao.definir(botoes, opcoes);
   };
 
   const capa = novaTela("capa");
@@ -87,34 +97,47 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   historia.width = "680px";
   historia.height = "170px";
   capa.addControl(historia);
-  const controles = texto("A D / ← → andar  ·  ESPAÇO pular  ·  MOUSE desenhar  ·  Z desfazer  ·  ESC pausa", 21);
+  const controles = texto("", 22);
+  controles.textWrapping = true;
+  controles.width = "680px";
+  controles.height = "62px";
   capa.addControl(controles);
-  const bJogar = botao("jogar", "abrir o caderno");
-  bJogar.onPointerUpObservable.add(() => {
+  const mostrarControles = () => (controles.text = CONTROLES[entrada.modo] ?? CONTROLES.teclado);
+  mostrarControles();
+  const pararDeOuvir = entrada.aoMudarModo(mostrarControles);
+  const bJogar = aoAcionar(botao("jogar", "abrir o caderno"), () => {
     audio.iniciar();
     mostrar("dificuldade");
   });
   capa.addControl(bJogar);
-  const bCreditos = botao("creditos", "créditos", { largura: 220, altura: 60, fundo: "#ffffff", tamanho: 30 });
-  bCreditos.onPointerUpObservable.add(() => mostrar("creditos"));
+  const bCreditos = aoAcionar(botao("creditos", "créditos", { largura: 220, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
+    mostrar("creditos")
+  );
   capa.addControl(bCreditos);
+  navegaveis.capa = () => ({ botoes: [bJogar, bCreditos] });
 
   const telaDif = novaTela("dificuldade");
   telaDif.addControl(texto("Dificuldade", 84, CORES.tinta));
   const corDif = { facil: "#d9f2dc", medio: "#fff6c9", dificil: "#ffd9d9" };
-  for (const dif of Object.values(DIFICULDADES)) {
-    const b = botao("dif-" + dif.id, dif.nome, { largura: 420, altura: 78, fundo: corDif[dif.id], tamanho: 42 });
-    b.onPointerUpObservable.add(() => {
+  const botoesDif = Object.values(DIFICULDADES).map((dif) => {
+    const b = aoAcionar(botao("dif-" + dif.id, dif.nome, { largura: 420, altura: 78, fundo: corDif[dif.id], tamanho: 42 }), () => {
       progresso.dificuldade = dif.id;
       mostrar("sumario");
     });
     telaDif.addControl(b);
     const d = texto(dif.descricao, 26, "#555");
     telaDif.addControl(d);
-  }
-  const voltar1 = botao("voltar1", "← voltar", { largura: 200, altura: 60, fundo: "#ffffff", tamanho: 30 });
-  voltar1.onPointerUpObservable.add(() => mostrar("capa"));
+    return b;
+  });
+  const voltar1 = aoAcionar(botao("voltar1", "← voltar", { largura: 200, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
+    mostrar("capa")
+  );
   telaDif.addControl(voltar1);
+  navegaveis.dificuldade = () => ({
+    botoes: [...botoesDif, voltar1],
+    inicial: Math.max(0, Object.keys(DIFICULDADES).indexOf(progresso.dificuldade)),
+    voltar: () => mostrar("capa"),
+  });
 
   const sumario = novaTela("sumario");
   const tituloSumario = texto("Sumário", 84, CORES.tinta);
@@ -137,15 +160,20 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     recorde.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
     recorde.left = "-20px";
     b.addControl(recorde);
-    b.onPointerUpObservable.add(() => {
+    aoAcionar(b, () => {
       if (i < progresso.desbloqueadas) acoes.jogar(i, progresso.dificuldade);
     });
     sumario.addControl(b);
     return { b, recorde, def };
   });
-  const voltar2 = botao("voltar2", "← dificuldade", { largura: 240, altura: 60, fundo: "#ffffff", tamanho: 30 });
-  voltar2.onPointerUpObservable.add(() => mostrar("dificuldade"));
+  const voltar2 = aoAcionar(botao("voltar2", "← dificuldade", { largura: 240, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
+    mostrar("dificuldade")
+  );
   sumario.addControl(voltar2);
+  navegaveis.sumario = () => {
+    const liberados = itens.filter((_, i) => i < progresso.desbloqueadas).map(({ b }) => b);
+    return { botoes: [...liberados, voltar2], inicial: Math.max(0, liberados.length - 1), voltar: () => mostrar("dificuldade") };
+  };
 
   function atualizarSumario() {
     const dif = DIFICULDADES[progresso.dificuldade];
@@ -175,16 +203,23 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     creditos.addControl(linhaNome);
     creditos.addControl(texto(parte, 22, "#777"));
   }
-  const voltarCreditos = botao("voltarCreditos", "← voltar", { largura: 200, altura: 60, fundo: "#ffffff", tamanho: 30 });
-  voltarCreditos.onPointerUpObservable.add(() => mostrar("capa"));
+  const voltarCreditos = aoAcionar(botao("voltarCreditos", "← voltar", { largura: 200, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
+    mostrar("capa")
+  );
   creditos.addControl(voltarCreditos);
+  navegaveis.creditos = () => ({ botoes: [voltarCreditos], voltar: () => mostrar("capa") });
 
   entrada.limparAtalhos();
+  for (const codigo of ["ArrowUp", "KeyW"]) entrada.aoPressionar(codigo, () => navegacao.mover(-1));
+  for (const codigo of ["ArrowDown", "KeyS", "Tab"]) entrada.aoPressionar(codigo, () => navegacao.mover(1));
+  for (const codigo of ["Enter", "NumpadEnter", "Space"]) entrada.aoPressionar(codigo, () => navegacao.confirmar());
+  for (const codigo of ["Escape", "Backspace"]) entrada.aoPressionar(codigo, () => navegacao.voltar());
   mostrar(telaInicial);
 
   return {
     scene,
     dispose() {
+      pararDeOuvir();
       scene.dispose();
     },
   };
