@@ -95,6 +95,11 @@ export class Hud {
     this.textoAviso.alpha = 0;
     jogo.addControl(this.textoAviso);
 
+    this.rotuloPincel = texto("", 26, CORES.tinta);
+    this.rotuloPincel.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    this.rotuloPincel.isVisible = false;
+    caixa.addControl(this.rotuloPincel);
+
     const dica = texto("segure o botão esquerdo para desenhar  ·  Z desfaz  ·  ESC pausa  ·  M som", 26, "#5a5a5a");
     dica.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
     dica.top = "-14px";
@@ -146,6 +151,12 @@ export class Hud {
     this.mostrar("fim");
     this.telaFim.alpha = 0;
     this._aparecerFim = true;
+  }
+
+  mostrarPincel(pincel, comTroca) {
+    this.rotuloPincel.isVisible = comTroca;
+    this.rotuloPincel.text = `● ${pincel.nome}  (Q troca)`;
+    this.rotuloPincel.color = pincel.cor;
   }
 
   aviso(msg, duracao = 1.4) {

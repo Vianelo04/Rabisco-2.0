@@ -10,6 +10,7 @@ import { criarCamera } from "./camera.js";
 import { criarIluminacao } from "../cena/luz.js";
 import { virarPagina } from "../cena/viragem.js";
 import { construirFase } from "../fases/construtor.js";
+import { obterMecanica } from "../mecanicas/index.js";
 import { tintaDaFase } from "../nucleo/dificuldades.js";
 import { VIDAS, GRAVIDADE, PASSO_FISICA } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
@@ -50,7 +51,9 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
   const jogador = new Jogador(scene, entrada, luz.sombras, efeitos, audio);
   jogador.plataformas = plataformas;
+  const mecanica = obterMecanica(def.mecanica);
   const desenho = new Desenho(scene, cam.camera, {
+    pinceis: mecanica.pinceis,
     jogo,
     hud,
     audio,
@@ -62,6 +65,9 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const borracha = new Borracha(scene, luz.sombras, efeitos.textura, dif.velBorracha);
   const obstaculos = new Obstaculos(scene, luz.sombras, fase.obstaculos);
   let paginaVirada = null;
+  const controleMecanica =
+    mecanica.instalar({ scene, jogo, jogador, desenho, fase, efeitos, audio, hud, sombras: luz.sombras, brilho }) ?? {};
+  hud.mostrarPincel(desenho.pincel, desenho.pinceis.length > 1);
 
   function salvarCheckpoint() {
     jogo.tintaNoCheckpoint = jogo.tinta;
@@ -97,6 +103,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
       obstaculos.limpar();
       voltarAoCheckpoint();
       jogador.reviver(jogo.checkpoint);
+      controleMecanica.aoReviver?.();
       borracha.resetar(jogo.checkpoint, Math.min(dif.esperaBorracha, 1.8));
     }, 750);
   }
@@ -166,6 +173,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     });
     jogador.travado = false;
     jogador.reviver(jogo.checkpoint);
+    controleMecanica.aoRecomecar?.();
     borracha.resetar(jogo.checkpoint, dif.esperaBorracha);
     cam.seguir(jogo.checkpoint, 1, 0, true);
     fisica.setTimeStep(PASSO_FISICA);
@@ -191,6 +199,16 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   hud.botaoMenuPausa.onPointerUpObservable.add(() => acoes.menu());
 
   entrada.aoPressionar("KeyZ", () => desenho.desfazer());
+  const trocarPincel = () => {
+    if (jogo.estado !== "jogando" || !desenho.trocarPincel()) return;
+    hud.mostrarPincel(desenho.pincel, true);
+    hud.aviso(desenho.pincel.nome);
+    audio.coleta();
+  };
+  if (desenho.pinceis.length > 1) {
+    entrada.aoPressionar("KeyQ", trocarPincel);
+    entrada.aoPressionar("Tab", trocarPincel);
+  }
   entrada.aoPressionar("KeyM", () => hud.aviso(audio.alternarMudo() ? "som desligado" : "som ligado"));
   const alternarPausa = () => jogo.estado !== "fim" && pausar(jogo.estado !== "pausado");
   entrada.aoPressionar("Escape", alternarPausa);
@@ -198,7 +216,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
   let relogio = 0;
   const larguraFase = fase.saida.posicao.x - fase.spawn.x;
-  const estadoEspeciais = { jogador, perderVida, audio, efeitos };
+  const estadoEspeciais = { jogador, desenho, perderVida, audio, efeitos, fisica, jogo, hud };
 
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 1 / 20);
@@ -208,6 +226,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
     if (jogo.estado === "jogando") {
       jogo.tempo += dt;
+      controleMecanica.atualizar?.(dt, estadoEspeciais);
       jogador.atualizar(dt);
       for (const e of fase.especiais) e.atualizar(dt, estadoEspeciais);
       if (borracha.atualizar(dt, jogador, desenho, perderVida)) hud.aviso("a borracha acordou! corra!");
@@ -262,6 +281,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   return {
     scene,
     dispose() {
+      controleMecanica.descartar?.();
       audio.borracha(0);
       audio.riscar(false);
       scene.dispose();

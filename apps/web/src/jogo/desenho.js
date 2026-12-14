@@ -14,12 +14,14 @@ import {
   PointerEventTypes,
 } from "@babylonjs/core";
 import { CUSTO_TINTA_POR_UNIDADE as CUSTO_POR_UNIDADE } from "../nucleo/regras.js";
+import { PINCEL_CANETA } from "../mecanicas/pinceis.js";
 
 const PASSO_MINIMO = 0.18;
 const PASSO_MAXIMO = 0.45;
 const RAIO = 0.075;
 const ESPESSURA_COLISAO = 0.26;
 const EIXO_Z = new Vector3(0, 0, 1);
+const MASSA_POR_UNIDADE = 0.35;
 
 export class Desenho {
   constructor(scene, camera, ctx) {
@@ -28,17 +30,10 @@ export class Desenho {
     this.ctx = ctx;
     this.tracos = [];
     this.atual = null;
-
-    const azul = Color3.FromHexString("#1d3c8f");
-    this.matTinta = new StandardMaterial("matTraco", scene);
-    this.matTinta.diffuseColor = azul;
-    this.matTinta.emissiveColor = azul.scale(0.55);
-    this.matTinta.specularColor = new Color3(0.25, 0.25, 0.3);
-    this.matEco = new StandardMaterial("matTracoEco", scene);
-    this.matEco.diffuseColor = azul;
-    this.matEco.emissiveColor = azul.scale(0.7);
-    this.matEco.alpha = 0.4;
-    this.matEco.specularColor = Color3.Black();
+    this.porCorpo = new Map();
+    this.materiais = new Map();
+    this.pinceis = ctx.pinceis?.length ? ctx.pinceis : [PINCEL_CANETA];
+    this.indicePincel = 0;
 
     scene.onPointerObservable.add((info) => {
       const botao = info.event.button;
@@ -57,6 +52,41 @@ export class Desenho {
     });
   }
 
+  get pincel() {
+    return this.pinceis[this.indicePincel];
+  }
+
+  trocarPincel(indice = (this.indicePincel + 1) % this.pinceis.length) {
+    if (this.atual || indice === this.indicePincel || !this.pinceis[indice]) return false;
+    this.indicePincel = indice;
+    return true;
+  }
+
+  tracoDoCorpo(corpo) {
+    return corpo ? (this.porCorpo.get(corpo) ?? null) : null;
+  }
+
+  _custo(distancia, pincel = this.pincel) {
+    return distancia * CUSTO_POR_UNIDADE * (pincel.custo ?? 1);
+  }
+
+  _materiais(pincel) {
+    if (!this.materiais.has(pincel.id)) {
+      const cor = Color3.FromHexString(pincel.cor);
+      const tinta = new StandardMaterial("matTraco-" + pincel.id, this.scene);
+      tinta.diffuseColor = cor;
+      tinta.emissiveColor = cor.scale(pincel.emissao ?? 0.55);
+      tinta.specularColor = new Color3(0.25, 0.25, 0.3);
+      const eco = new StandardMaterial("matTracoEco-" + pincel.id, this.scene);
+      eco.diffuseColor = cor;
+      eco.emissiveColor = cor.scale(0.7);
+      eco.alpha = 0.4;
+      eco.specularColor = Color3.Black();
+      this.materiais.set(pincel.id, { tinta, eco });
+    }
+    return this.materiais.get(pincel.id);
+  }
+
   _pontoDoMouse() {
     const raio = this.scene.createPickingRay(this.scene.pointerX, this.scene.pointerY, Matrix.Identity(), this.camera);
     const t = -raio.origin.z / raio.direction.z;
@@ -73,7 +103,7 @@ export class Desenho {
       return;
     }
     const p = this._pontoDoMouse();
-    this.atual = { pontos: [p], visual: [this._tremer(p)], comprimento: 0, malhas: [] };
+    this.atual = { pontos: [p], visual: [this._tremer(p)], comprimento: 0, malhas: [], pincel: this.pincel };
     this.ctx.audio.riscar(true);
   }
 
@@ -93,7 +123,7 @@ export class Desenho {
     for (let i = 1; i <= partes; i++) {
       const p = Vector3.Lerp(ultimo, alvo, i / partes);
       const d = Vector3.Distance(tr.pontos[tr.pontos.length - 1], p);
-      const custo = d * CUSTO_POR_UNIDADE;
+      const custo = this._custo(d, tr.pincel);
       if (this.ctx.jogo.tinta < custo) {
         this.ctx.hud.aviso("sem tinta!");
         this.ctx.audio.erro();
@@ -115,14 +145,16 @@ export class Desenho {
     tr.malhas.forEach((m) => m.dispose());
     tr.malhas = [];
     if (tr.visual.length < 2) return;
-    const principal = MeshBuilder.CreateTube("traco", { path: tr.visual, radius: RAIO, tessellation: 7, cap: Mesh.CAP_ALL }, this.scene);
-    principal.material = this.matTinta;
+    const materiais = this._materiais(tr.pincel);
+    const raio = RAIO * (tr.pincel.espessura ?? 1);
+    const principal = MeshBuilder.CreateTube("traco", { path: tr.visual, radius: raio, tessellation: 7, cap: Mesh.CAP_ALL }, this.scene);
+    principal.material = materiais.tinta;
     const eco = MeshBuilder.CreateTube(
       "tracoEco",
-      { path: tr.visual.map((p) => new Vector3(p.x + 0.05, p.y - 0.04, -0.05)), radius: RAIO * 0.6, tessellation: 5 },
+      { path: tr.visual.map((p) => new Vector3(p.x + 0.05, p.y - 0.04, -0.05)), radius: raio * 0.6, tessellation: 5 },
       this.scene
     );
-    eco.material = this.matEco;
+    eco.material = materiais.eco;
     tr.malhas.push(principal, eco);
   }
 
@@ -133,7 +165,7 @@ export class Desenho {
     this.ctx.audio.riscar(false);
 
     if (tr.pontos.length < 2 || tr.comprimento < 0.4) {
-      this.ctx.jogo.tinta += tr.comprimento * CUSTO_POR_UNIDADE;
+      this.ctx.jogo.tinta += this._custo(tr.comprimento, tr.pincel);
       tr.malhas.forEach((m) => m.dispose());
       return;
     }
@@ -159,12 +191,17 @@ export class Desenho {
       filhos.push(caixa);
     }
     forma.filterMembershipMask = 1;
-    const corpo = new PhysicsBody(no, PhysicsMotionType.STATIC, false, this.scene);
+    const dinamico = tr.pincel.fisica === "dinamico";
+    if (dinamico) tr.malhas.forEach((m) => (m.parent = no));
+    const corpo = new PhysicsBody(no, dinamico ? PhysicsMotionType.DYNAMIC : PhysicsMotionType.STATIC, false, this.scene);
     corpo.shape = forma;
+    if (dinamico) corpo.setMassProperties({ mass: Math.max(0.3, tr.comprimento * MASSA_POR_UNIDADE) });
 
     tr.malhas.forEach((m) => this.ctx.sombras.addShadowCaster(m));
-    Object.assign(tr, { no, corpo, forma, filhos });
+    Object.assign(tr, { no, corpo, forma, filhos, dinamico });
     this.tracos.push(tr);
+    this.porCorpo.set(corpo, tr);
+    tr.pincel.aoCriar?.(tr, this);
     this.ctx.audio.traco();
   }
 
@@ -172,6 +209,7 @@ export class Desenho {
     const i = this.tracos.indexOf(tr);
     if (i < 0) return;
     this.tracos.splice(i, 1);
+    this.porCorpo.delete(tr.corpo);
     if (!silencioso) {
       this.ctx.efeitos.farelos(tr.pontos[Math.floor(tr.pontos.length / 2)]);
       this.ctx.audio.apagar();
@@ -191,13 +229,13 @@ export class Desenho {
     const tr = this.tracos[this.tracos.length - 1];
     if (!tr) return;
     const j = this.ctx.jogo;
-    j.tinta = Math.min(j.tintaMax, j.tinta + tr.comprimento * CUSTO_POR_UNIDADE * (this.ctx.reembolsoDesfazer ?? 0.5));
+    j.tinta = Math.min(j.tintaMax, j.tinta + this._custo(tr.comprimento, tr.pincel) * (this.ctx.reembolsoDesfazer ?? 0.5));
     this.apagar(tr);
   }
 
   cancelar() {
     if (!this.atual) return;
-    this.ctx.jogo.tinta += this.atual.comprimento * CUSTO_POR_UNIDADE;
+    this.ctx.jogo.tinta += this._custo(this.atual.comprimento, this.atual.pincel);
     this.atual.malhas.forEach((m) => m.dispose());
     this.atual = null;
     this.ctx.audio.riscar(false);

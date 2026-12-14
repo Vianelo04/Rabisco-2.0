@@ -1,6 +1,15 @@
-import { portugues } from "./capitulo1/portugues.js";
-import { matematica } from "./capitulo1/matematica.js";
-import { ciencias } from "./capitulo1/ciencias.js";
-import { desenhos } from "./capitulo1/desenhos.js";
+import { CAPITULOS } from "./capitulos.js";
 
-export const FASES = [portugues, matematica, ciencias, desenhos];
+export { CAPITULOS };
+
+export const FASES = CAPITULOS.flatMap((capitulo) =>
+  capitulo.fases.map((def) => ({ ...def, capitulo: capitulo.id, mecanica: def.mecanica ?? capitulo.mecanica }))
+);
+
+export function capituloDaFase(def) {
+  return CAPITULOS.find((c) => c.id === def.capitulo) ?? null;
+}
+
+export function indiceDaFase(id) {
+  return FASES.findIndex((f) => f.id === id);
+}

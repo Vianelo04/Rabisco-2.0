@@ -60,6 +60,8 @@ export class Jogador {
     this._velPlataforma = new Vector3();
     this.corpoChao = null;
     this.plataformas = new Map();
+    this.empurrao = new Vector3();
+    this._impulso = null;
 
     this._montarVisual(sombras);
   }
@@ -204,6 +206,18 @@ export class Jogador {
       this.coyote -= dt;
     }
 
+    if (this._impulso) {
+      v.y = this._impulso.vy;
+      if (this._impulso.vx != null) this.vx = v.x = this._impulso.vx;
+      this._impulso = null;
+      this.noChao = false;
+      this.corpoChao = null;
+      this.coyote = 0;
+      this.pulando = false;
+      this.puloCortado = true;
+      this.squash = 1.35;
+    }
+
     const eixo = this.travado ? 0 : this.entrada.eixoX;
     if (this.entrada.consumirPulo() && !this.travado) this.buffer = BUFFER_PULO;
     else this.buffer -= dt;
@@ -211,6 +225,9 @@ export class Jogador {
 
     const atual = this.noChao ? this.vx : v.x;
     this.vx = aproximar(atual, eixo * VELOCIDADE, (this.noChao ? ACEL_CHAO : ACEL_AR) * dt);
+    this.vx += this.empurrao.x * dt;
+    if (!this.noChao) v.y += this.empurrao.y * dt;
+    this.empurrao.set(0, 0, 0);
 
     if (this.buffer > 0 && this.coyote > 0) {
       this.buffer = 0;
@@ -271,6 +288,10 @@ export class Jogador {
     this.raiz.scaling.set(this.olhando * largura, this.squash, 1);
   }
 
+  impulsionar(vy, vx = null) {
+    this._impulso = { vy, vx };
+  }
+
   teleportar(pos) {
     this.corpo.disablePreStep = false;
     this.capsula.position.copyFrom(pos);
@@ -289,6 +310,8 @@ export class Jogador {
     this.teleportar(pos);
     this.morto = false;
     this.vx = 0;
+    this._impulso = null;
+    this.empurrao.set(0, 0, 0);
     this.squash = 1.4;
     this.raiz.setEnabled(true);
   }

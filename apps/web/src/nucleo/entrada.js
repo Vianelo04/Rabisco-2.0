@@ -1,7 +1,7 @@
 const ESQUERDA = ["KeyA", "ArrowLeft"];
 const DIREITA = ["KeyD", "ArrowRight"];
 const PULO = ["Space", "KeyW", "ArrowUp"];
-const BLOQUEAR_ROLAGEM = ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+const BLOQUEAR_ROLAGEM = ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"];
 
 export class Entrada {
   constructor() {
