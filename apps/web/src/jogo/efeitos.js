@@ -37,7 +37,7 @@ export class Efeitos {
     ps.emitRate = 0;
     ps.manualEmitCount = quantidade;
     ps.targetStopDuration = vida[1];
-    ps.disposeOnStop = true;
+    ps.onAnimationEnd = () => this.scene.onAfterRenderObservable.addOnce(() => ps.dispose(false));
     ps.start();
   }
 
