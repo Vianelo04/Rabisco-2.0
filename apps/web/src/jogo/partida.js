@@ -68,7 +68,6 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   const borracha = new Borracha(scene, luz.sombras, efeitos.textura, dif.velBorracha);
   const obstaculos = new Obstaculos(scene, luz.sombras, fase.obstaculos);
   let paginaVirada = null;
-  let rodada = 0;
   let virandoPagina = false;
   const controleMecanica =
     mecanica.instalar({ scene, jogo, jogador, desenho, fase, efeitos, audio, hud, sombras: luz.sombras, brilho }) ?? {};
@@ -169,7 +168,6 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   function recomecar() {
     clearTimeout(esperaDaMorte);
     esperaDaMorte = null;
-    rodada++;
     entrada.consumirPulo();
     desenho.limpar();
     obstaculos.limpar();
