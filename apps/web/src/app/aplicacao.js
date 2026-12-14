@@ -12,6 +12,20 @@ import { TelaCelular } from "../interface/toque/telaCelular.js";
 
 const FONTE_PRINCIPAL = '64px "Patrick Hand"';
 
+const GESTOS = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+
+function destravarSomNoGesto(audio) {
+  const destravar = () => {
+    audio.iniciar();
+    if (audio.ctx && audio.ctx.state !== "running" && !document.hidden) audio.ctx.resume().catch(() => {});
+  };
+  for (const tipo of GESTOS) window.addEventListener(tipo, destravar, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!audio.ctx) return;
+    (document.hidden ? audio.ctx.suspend() : audio.ctx.resume()).catch(() => {});
+  });
+}
+
 async function carregarFonte() {
   await Promise.race([document.fonts.load(FONTE_PRINCIPAL), new Promise((r) => setTimeout(r, 2500))]);
 }
@@ -20,11 +34,12 @@ export async function iniciarAplicacao() {
   const canvas = document.getElementById("jogo");
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
+  const audio = new Audio();
+  destravarSomNoGesto(audio);
 
   await carregarFonte();
   const havok = await HavokPhysics();
 
-  const audio = new Audio();
   const entrada = new Entrada();
   const tela = new TelaCelular(entrada);
   let atual = null;
