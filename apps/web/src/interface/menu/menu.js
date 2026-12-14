@@ -11,12 +11,16 @@ import {
   StandardMaterial,
 } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
-import { texto, botao, aoAcionar, criarNavegacao } from "../componentes.js";
+import { texto, botao, aoAcionar, criarNavegacao, escalarInterface } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { progresso } from "../../nucleo/progresso.js";
 import { formatarTempo } from "../../nucleo/tempo.js";
 import { montarCaderno } from "./caderno3d.js";
+
+const CADERNO_X = -6.3;
+const LARGURA_PAINEL = 760;
+const MARGEM_PAINEL = 60;
 
 const CONTROLES = {
   teclado: "A D / ← → andar  ·  ESPAÇO pular  ·  MOUSE desenhar\nZ desfazer  ·  R recomeçar  ·  ESC pausa  ·  M som",
@@ -46,7 +50,18 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   mesa.receiveShadows = true;
 
   const caderno = montarCaderno(scene, sombras);
-  caderno.position.set(-6.3, 0, 0);
+  caderno.position.set(CADERNO_X, 0, 0);
+  const enquadrarCaderno = (compacta) => {
+    if (!compacta) {
+      caderno.position.x = CADERNO_X;
+      return;
+    }
+    const largura = engine.getRenderWidth();
+    const altura = engine.getRenderHeight();
+    const livre = largura - (LARGURA_PAINEL + MARGEM_PAINEL) * (altura / ui.idealHeight);
+    const pixelsPorUnidade = altura / (2 * camera.radius * Math.tan(camera.fov / 2));
+    caderno.position.x = camera.target.x - (largura - livre) / 2 / pixelsPorUnidade;
+  };
   let t = 0;
   scene.onBeforeRenderObservable.add(() => {
     t += engine.getDeltaTime() / 1000;
@@ -56,18 +71,23 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   });
 
   const ui = AdvancedDynamicTexture.CreateFullscreenUI("menu", true, scene);
-  ui.idealHeight = 900;
 
   const painel = new Rectangle("painel");
-  painel.width = "760px";
+  painel.width = `${LARGURA_PAINEL}px`;
   painel.height = "820px";
   painel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-  painel.left = "-60px";
+  painel.left = `-${MARGEM_PAINEL}px`;
   painel.thickness = 4;
   painel.color = CORES.grafite;
   painel.cornerRadius = 18;
   painel.background = "rgba(251, 247, 234, 0.96)";
   ui.addControl(painel);
+  escalarInterface(ui, {
+    aoMudar(compacta) {
+      painel.height = compacta ? "600px" : "820px";
+      enquadrarCaderno(compacta);
+    },
+  });
 
   const telas = {};
   const navegaveis = {};
@@ -94,7 +114,7 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     "#555"
   );
   historia.textWrapping = true;
-  historia.width = "680px";
+  historia.width = "720px";
   historia.height = "170px";
   capa.addControl(historia);
   const controles = texto("", 22);

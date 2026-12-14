@@ -1,7 +1,7 @@
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
 import { CORES } from "../cena/papel.js";
 import { formatarTempo } from "../nucleo/tempo.js";
-import { texto, botao, criarNavegacao } from "./componentes.js";
+import { texto, botao, criarNavegacao, escalarInterface } from "./componentes.js";
 
 const DICAS = {
   teclado: "segure o botão esquerdo para desenhar  ·  Z desfaz  ·  R recomeça  ·  ESC pausa  ·  M som",
@@ -25,7 +25,7 @@ function painelDeTela(nome, fundo = "rgba(251, 247, 234, 0.9)") {
 export class Hud {
   constructor(scene, info, entrada) {
     this.ui = AdvancedDynamicTexture.CreateFullscreenUI("hud", true, scene);
-    this.ui.idealHeight = 900;
+    escalarInterface(this.ui);
     this.entrada = entrada;
     this.navegacao = criarNavegacao(entrada);
     this._tempoAviso = 0;

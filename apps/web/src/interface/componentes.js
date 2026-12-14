@@ -1,5 +1,6 @@
 import { Button, TextBlock } from "@babylonjs/gui";
 import { CORES } from "../cena/papel.js";
+import { alturaIdealDaInterface, telaCompacta } from "./toque/aparelho.js";
 
 export const FONTE_GUI = "Patrick Hand";
 
@@ -123,4 +124,18 @@ export function criarNavegacao(entrada) {
       return true;
     },
   };
+}
+
+export function escalarInterface(ui, { larguraMinima = 1000, aoMudar } = {}) {
+  const scene = ui.getScene();
+  const motor = scene.getEngine();
+  const ajustar = () => {
+    const largura = window.innerWidth;
+    const altura = window.innerHeight;
+    ui.idealHeight = alturaIdealDaInterface({ largura, altura, larguraMinima });
+    aoMudar?.(telaCompacta(altura));
+  };
+  const observador = motor.onResizeObservable.add(ajustar);
+  scene.onDisposeObservable.addOnce(() => motor.onResizeObservable.remove(observador));
+  ajustar();
 }
