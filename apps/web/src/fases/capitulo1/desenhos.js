@@ -56,20 +56,22 @@ function foguete(scene, ctx) {
   );
 
   const chama = new ParticleSystem("chamaFoguete", 300, scene);
-  chama.particleTexture = ctx.efeitos.textura;
+  chama.particleTexture = ctx.efeitos.texturaChama;
   chama.emitter = new Vector3();
-  chama.color1 = new Color4(1, 0.85, 0.2, 1);
-  chama.color2 = new Color4(1, 0.35, 0.05, 1);
-  chama.colorDead = new Color4(0.5, 0.5, 0.5, 0);
-  chama.minSize = 0.15;
-  chama.maxSize = 0.45;
-  chama.minLifeTime = 0.2;
-  chama.maxLifeTime = 0.45;
-  chama.emitRate = 160;
+  chama.color1 = new Color4(1, 1, 1, 1);
+  chama.color2 = new Color4(1, 0.9, 0.8, 1);
+  chama.colorDead = new Color4(1, 0.9, 0.8, 0);
+  chama.minSize = 0.3;
+  chama.maxSize = 0.6;
+  chama.minLifeTime = 0.15;
+  chama.maxLifeTime = 0.35;
+  chama.emitRate = 70;
+  chama.minInitialRotation = Math.PI / 2;
+  chama.maxInitialRotation = Math.PI / 2;
   chama.direction1 = new Vector3(-3, -0.4, 0);
   chama.direction2 = new Vector3(-4, 0.4, 0);
   chama.gravity = new Vector3(0, 0, 0);
-  chama.blendMode = ParticleSystem.BLENDMODE_ADD;
+  chama.blendMode = ParticleSystem.BLENDMODE_STANDARD;
   let ligada = false;
 
   return {
