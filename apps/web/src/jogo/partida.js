@@ -80,7 +80,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   let paginaVirada = null;
   let virandoPagina = false;
   const controleMecanica =
-    mecanica.instalar({ scene, jogo, jogador, desenho, fase, efeitos, audio, hud, sombras: luz.sombras, brilho }) ?? {};
+    mecanica.instalar({ scene, jogo, jogador, desenho, borracha, fase, efeitos, audio, hud, sombras: luz.sombras, brilho }) ?? {};
   hud.mostrarPincel(desenho.pincel, desenho.pinceis.length > 1);
 
   function salvarCheckpoint() {
@@ -347,7 +347,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
 
   let relogio = 0;
   const larguraFase = fase.saida.posicao.x - fase.spawn.x;
-  const estadoEspeciais = { jogador, desenho, perderVida, audio, efeitos, fisica, jogo, hud };
+  const estadoEspeciais = { jogador, desenho, borracha, perderVida, audio, efeitos, fisica, jogo, hud };
 
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 1 / 20);
