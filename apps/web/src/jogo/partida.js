@@ -3,6 +3,7 @@ import { Scene, Vector3, Color4, HavokPlugin, GlowLayer } from "@babylonjs/core"
 import { Efeitos } from "./efeitos.js";
 import { Hud } from "../interface/hud.js";
 import { aoAcionar } from "../interface/componentes.js";
+import { ControlesToque } from "../interface/toque/controlesToque.js";
 import { Jogador } from "./jogador.js";
 import { Desenho } from "./desenho.js";
 import { Borracha } from "./borracha.js";
@@ -222,9 +223,18 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const trocarPincel = () => {
     if (jogo.estado !== "jogando" || !desenho.trocarPincel()) return;
     hud.mostrarPincel(desenho.pincel, true);
+    toque.mostrarPincel(desenho.pincel);
     hud.aviso(desenho.pincel.nome);
     audio.coleta();
   };
+  const toque = new ControlesToque({
+    entrada,
+    comPincel: desenho.pinceis.length > 1,
+    acoes: { desfazer: () => desenho.desfazer(), trocarPincel, pausar: () => jogo.estado === "jogando" && pausar(true) },
+  });
+  toque.mostrarPincel(desenho.pincel);
+  const aoEsconderPagina = () => document.hidden && jogo.estado === "jogando" && pausar(true);
+  document.addEventListener("visibilitychange", aoEsconderPagina);
   if (desenho.pinceis.length > 1) {
     entrada.aoPressionar("KeyQ", trocarPincel);
     entrada.aoPressionar("Tab", trocarPincel);
@@ -244,6 +254,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 1 / 20);
+    toque.mostrar(entrada.toque && jogo.estado === "jogando");
     if (jogo.estado === "pausado") return;
     relogio += dt;
     fase.animar(relogio);
@@ -305,6 +316,8 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   return {
     scene,
     dispose() {
+      document.removeEventListener("visibilitychange", aoEsconderPagina);
+      toque.dispose();
       controleMecanica.descartar?.();
       audio.borracha(0);
       audio.riscar(false);
