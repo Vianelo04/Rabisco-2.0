@@ -15,6 +15,7 @@ import {
 } from "@babylonjs/core";
 import { CUSTO_TINTA_POR_UNIDADE as CUSTO_POR_UNIDADE } from "../nucleo/regras.js";
 import { PINCEL_CANETA } from "../mecanicas/pinceis.js";
+import { anguloEmZ, pontosNoMundo } from "../objetos/peso.js";
 
 const PASSO_MINIMO = 0.18;
 const PASSO_MAXIMO = 0.45;
@@ -83,6 +84,12 @@ export class Desenho {
 
   tracoDoCorpo(corpo) {
     return corpo ? (this.porCorpo.get(corpo) ?? null) : null;
+  }
+
+  pontosNoMundo(tr) {
+    if (!tr.dinamico) return tr.pontos;
+    const p = tr.no.position;
+    return pontosNoMundo(tr.pontos, p.x, p.y, anguloEmZ(tr.no.rotationQuaternion));
   }
 
   _custo(distancia, pincel = this.pincel) {

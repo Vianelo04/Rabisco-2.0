@@ -133,7 +133,8 @@ export class Borracha {
     this.corpoNo.rotation.z = esfrega * 0.08;
 
     for (const tr of [...desenho.tracos]) {
-      if (tr.pontos.some((q) => q.x < this.x + LARGURA / 2 + 0.1 && q.x > this.x - LARGURA && Math.abs(q.y - this.y) < ALTURA / 2 + 0.6)) {
+      const pontos = desenho.pontosNoMundo?.(tr) ?? tr.pontos;
+      if (pontos.some((q) => q.x < this.x + LARGURA / 2 + 0.1 && q.x > this.x - LARGURA && Math.abs(q.y - this.y) < ALTURA / 2 + 0.6)) {
         desenho.apagar(tr);
       }
     }
