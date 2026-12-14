@@ -4,8 +4,7 @@ import { capsulaDoJogador, capsulaTocaCirculo, capsulaTocaSegmento, capsulaTocaR
 const MASCARA_CENARIO = 1;
 const MASCARA_BOLA = 4;
 const RAIO_BOLA = 0.42;
-const RAIO_ZERO = 0.47;
-const MEIO_ZERO = 0.12;
+const ZERO = { raio: 0.47, meio: 0.06, fisico: 0.5 };
 
 function material(scene, nome, hex, emissao, especular = 0) {
   const m = new StandardMaterial(nome, scene);
@@ -71,7 +70,12 @@ export class Obstaculos {
     malha.position.set(x, y, 0);
     this.sombras.addShadowCaster(malha);
 
-    const agg = new PhysicsAggregate(malha, PhysicsShapeType.SPHERE, { mass: 0.6, friction: 0.5, restitution: 0.35, radius: RAIO_BOLA }, s);
+    const agg = new PhysicsAggregate(
+      malha,
+      PhysicsShapeType.SPHERE,
+      { mass: 0.6, friction: 0.5, restitution: 0.35, radius: this.estilo.bola === "zero" ? ZERO.fisico : RAIO_BOLA },
+      s
+    );
     agg.shape.filterMembershipMask = MASCARA_BOLA;
     agg.shape.filterCollideMask = MASCARA_CENARIO | MASCARA_BOLA;
     agg.body.setLinearVelocity(new Vector3(vel, 0, 0));
@@ -84,7 +88,7 @@ export class Obstaculos {
     const malha = MeshBuilder.CreateTorus("zero", { diameter: 0.78, thickness: 0.16, tessellation: 24 }, s);
     malha.rotation.x = Math.PI / 2;
     malha.bakeCurrentTransformIntoVertices();
-    malha.scaling.y = 1.25;
+    malha.scaling.y = (ZERO.raio + ZERO.meio) / ZERO.raio;
     malha.bakeCurrentTransformIntoVertices();
     this.matZero ??= material(s, "matZero", "#d64545", 0.6);
     malha.material = this.matZero;
@@ -116,10 +120,10 @@ export class Obstaculos {
   _tocaBola(c, b) {
     const bp = b.malha.position;
     if (this.estilo.bola !== "zero") return capsulaTocaCirculo(c, bp.x, bp.y, RAIO_BOLA);
-    const eixo = b.malha.getDirectionToRef(Vector3.UpReadOnly, this._eixo);
-    const ex = eixo.x * MEIO_ZERO;
-    const ey = eixo.y * MEIO_ZERO;
-    return capsulaTocaSegmento(c, bp.x - ex, bp.y - ey, bp.x + ex, bp.y + ey, RAIO_ZERO);
+    b.malha.getDirectionToRef(Vector3.UpReadOnly, this._eixo);
+    const ex = this._eixo.x * ZERO.meio;
+    const ey = this._eixo.y * ZERO.meio;
+    return capsulaTocaSegmento(c, bp.x - ex, bp.y - ey, bp.x + ex, bp.y + ey, ZERO.raio);
   }
 
   _tocaTachinha(c, t) {
