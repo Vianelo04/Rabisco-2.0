@@ -16,7 +16,14 @@ import { obterMecanica } from "../mecanicas/index.js";
 import { tintaDaFase } from "../nucleo/dificuldades.js";
 import { VIDAS, GRAVIDADE, PASSO_FISICA } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
-import { formatarTempo } from "../nucleo/tempo.js";
+import { formatarTempoPreciso } from "../nucleo/tempo.js";
+import { CAPITULOS, FASES, capituloDaFase } from "../fases/index.js";
+import { destinoDaProxima, nomeDaFase, numeroNoCapitulo, rotuloDaProxima, textoDaVitoria } from "../app/fluxo.js";
+import { concluirPartida, estaDisponivel, iniciarPartida, jogadorAtual, verificarConexao } from "../servicos/ranking.js";
+import { resumoDoRanking, textoDoRecordeLocal } from "../interface/textosDoRanking.js";
+import { fecharFolhaDoTopo, fecharTodasAsFolhas, folhaAberta } from "../interface/folhas/folha.js";
+import { abrirRanking } from "../interface/folhas/folhaRanking.js";
+import { abrirPerfil } from "../interface/folhas/folhaPerfil.js";
 
 export function criarPartida({ engine, havok, audio, entrada, tela, leve = false, def, indice, dif, acoes }) {
   entrada.limparAtalhos();
@@ -31,7 +38,10 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   const cam = criarCamera(scene);
   const luz = criarIluminacao(scene, { leve });
   const efeitos = new Efeitos(scene);
-  const hud = new Hud(scene, { titulo: `${indice + 1}. ${def.materia}`, dificuldade: dif.nome }, entrada);
+  const capitulo = capituloDaFase(def);
+  const nome = nomeDaFase(def);
+  const titulo = `${capitulo ? `cap. ${capitulo.numero} · ` : ""}${numeroNoCapitulo(FASES, indice)}. ${nome}`;
+  const hud = new Hud(scene, { titulo, dificuldade: dif.nome }, entrada);
 
   const plataformas = new Map();
   const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas });
@@ -126,6 +136,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     borracha.parar();
     audio.borracha(0);
     audio.fimDeJogo();
+    tentativa = null;
     hud.mostrarFim({
       venceu: false,
       titulo: "Apagado!",
@@ -136,6 +147,67 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     acaoPrincipal = recomecar;
   }
 
+  let tentativa = null;
+  let pendente = null;
+  let acaoDoRanking = null;
+  let rodada = 0;
+
+  function comecarTentativa() {
+    rodada++;
+    tentativa = estaDisponivel() && jogadorAtual() ? iniciarPartida(def.id, dif.id) : null;
+    pendente = null;
+  }
+
+  async function registrarVitoria(tempoMs) {
+    const pedido = tentativa;
+    tentativa = null;
+    pendente = { tempoMs, partidaId: null };
+    if (!pedido) return null;
+    const inicio = await pedido;
+    if (!inicio.ok) return inicio;
+    pendente.partidaId = inicio.partidaId;
+    return concluirComPendente();
+  }
+
+  async function concluirComPendente() {
+    const atual = pendente;
+    const resultado = await concluirPartida(atual.partidaId, atual.tempoMs);
+    if (resultado.disponivel) atual.partidaId = null;
+    return resultado;
+  }
+
+  function mostrarRanking(resultado) {
+    if (scene.isDisposed) return;
+    const resumo = resumoDoRanking({ configurada: estaDisponivel(), jogador: jogadorAtual(), resultado });
+    const podeReenviar = resultado && !resultado.disponivel && pendente?.partidaId && estaDisponivel();
+    acaoDoRanking = resumo.oferecerPerfil ? entrarNoRanking : podeReenviar ? reenviar : null;
+    hud.definirRanking({
+      texto: resumo.texto,
+      destaque: resumo.destaque ?? "",
+      erro: resumo.tipo === "erro",
+      acao: resumo.oferecerPerfil ? "entrar no ranking" : podeReenviar ? "tentar enviar de novo" : null,
+    });
+  }
+
+  async function reenviar({ depoisDoPerfil = false } = {}) {
+    if (!pendente?.partidaId) return mostrarRanking(null);
+    const estaRodada = rodada;
+    hud.definirRanking({ texto: "enviando seu tempo para o ranking..." });
+    const resultado = await concluirComPendente();
+    if (estaRodada !== rodada) return;
+    if (depoisDoPerfil && !resultado.ok) return mostrarRanking(null);
+    mostrarRanking(resultado);
+  }
+
+  function entrarNoRanking() {
+    abrirPerfil({
+      titulo: "Entrar no ranking",
+      aoFechar: (salvo) => {
+        if (salvo && !scene.isDisposed) reenviar({ depoisDoPerfil: true });
+      },
+    });
+  }
+
   function vencer() {
     jogo.estado = "fim";
     jogador.parar();
@@ -143,25 +215,40 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     borracha.parar();
     audio.borracha(0);
     audio.vitoria();
-    const recorde = progresso.concluir(indice, def.id, dif.id, jogo.tempo);
+    const tempoMs = Math.round(jogo.tempo * 1000);
+    const novoRecorde = progresso.concluir(indice, def.id, dif.id, jogo.tempo);
+    const estaRodada = rodada;
+    const comTentativa = Boolean(tentativa);
+    if (comTentativa) hud.definirRanking({ texto: "enviando seu tempo para o ranking..." });
+    else if (estaDisponivel()) hud.definirRanking({});
+    else mostrarRanking(null);
+    registrarVitoria(tempoMs).then((resultado) => {
+      if (resultado && estaRodada === rodada) mostrarRanking(resultado);
+    });
+    if (!comTentativa && estaDisponivel()) {
+      verificarConexao().then((conexao) => {
+        if (estaRodada === rodada) mostrarRanking(conexao.disponivel ? null : conexao);
+      });
+    }
     virandoPagina = true;
     virarPagina(scene, cam.camera).then((p) => {
       if (scene.isDisposed) return;
       virandoPagina = false;
       paginaVirada = p;
       brilho.isEnabled = false;
-      const final = !acoes.temProxima;
+      const textos = textoDaVitoria({ fases: FASES, capitulos: CAPITULOS, indice });
       hud.mostrarFim({
         venceu: true,
-        titulo: final ? "Fim do caderno!" : "Página concluída!",
-        subtitulo: final
-          ? (def.mensagemFinal ?? "Você escapou da Borracha até a contracapa!")
-          : `${def.materia}: a Borracha ficou para trás.`,
-        resumo: `tempo ${formatarTempo(jogo.tempo)}     vidas ${jogo.vidas}/${vidasMax}     dificuldade ${dif.nome}`,
-        recorde: recorde ? "novo recorde!" : `recorde: ${formatarTempo(progresso.recorde(def.id, dif.id))}`,
-        botao: final ? "jogar de novo" : "próxima matéria →",
+        titulo: textos.titulo,
+        subtitulo: textos.subtitulo,
+        tempo: formatarTempoPreciso(jogo.tempo),
+        resumo: `vidas ${jogo.vidas}/${vidasMax}  ·  dificuldade ${dif.nome}`,
+        recorde: textoDoRecordeLocal({ novo: novoRecorde, recorde: progresso.recorde(def.id, dif.id) }),
+        botao: rotuloDaProxima(destinoDaProxima(FASES, indice)),
+        comDeNovo: true,
+        comRanking: true,
       });
-      acaoPrincipal = final ? recomecar : () => acoes.jogar(indice + 1);
+      acaoPrincipal = acoes.proxima;
     });
   }
 
@@ -196,7 +283,8 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     cam.seguir(jogo.checkpoint, 1, 0, true);
     fisica.setTimeStep(PASSO_FISICA);
     hud.mostrar("jogo");
-    hud.aviso(`${def.materia}`, 2.2);
+    hud.aviso(nome, 2.2);
+    comecarTentativa();
   }
 
   function pausar(sim) {
@@ -213,6 +301,17 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   let acaoPrincipal = recomecar;
   aoAcionar(hud.botaoPrincipal, () => acaoPrincipal());
   aoAcionar(hud.botaoMenuFim, () => acoes.menu());
+  aoAcionar(hud.botaoDeNovo, () => recomecar());
+  aoAcionar(hud.botaoRankingAcao, () => acaoDoRanking?.());
+  aoAcionar(hud.botaoRankingFase, () =>
+    abrirRanking({
+      fases: FASES,
+      capitulos: CAPITULOS,
+      faseId: def.id,
+      dificuldade: dif.id,
+      recordeLocal: (faseId, difId) => progresso.recorde(faseId, difId),
+    })
+  );
   aoAcionar(hud.botaoContinuar, () => pausar(false));
   aoAcionar(hud.botaoReiniciar, () => recomecar());
   aoAcionar(hud.botaoMenuPausa, () => acoes.menu());
@@ -239,7 +338,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   }
   entrada.aoPressionar("KeyM", () => hud.aviso(audio.alternarMudo() ? "som desligado" : "som ligado"));
   const alternarPausa = () => jogo.estado !== "fim" && pausar(jogo.estado !== "pausado");
-  entrada.aoPressionar("Escape", alternarPausa);
+  entrada.aoPressionar("Escape", () => (folhaAberta() ? fecharFolhaDoTopo() : alternarPausa()));
   entrada.aoPressionar("KeyP", alternarPausa);
   entrada.aoPressionar("KeyR", () => !virandoPagina && recomecar());
   for (const codigo of ["Enter", "NumpadEnter"]) entrada.aoPressionar(codigo, () => hud.navegacao.confirmar());
@@ -315,6 +414,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   return {
     scene,
     dispose() {
+      fecharTodasAsFolhas();
       document.removeEventListener("visibilitychange", aoEsconderPagina);
       toque.dispose();
       controleMecanica.descartar?.();

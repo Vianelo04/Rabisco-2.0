@@ -25,7 +25,6 @@ function painelDeTela(nome, fundo = "rgba(251, 247, 234, 0.9)") {
 export class Hud {
   constructor(scene, info, entrada) {
     this.ui = AdvancedDynamicTexture.CreateFullscreenUI("hud", true, scene);
-    escalarInterface(this.ui);
     this.entrada = entrada;
     this.navegacao = criarNavegacao(entrada);
     this._tempoAviso = 0;
@@ -35,6 +34,7 @@ export class Hud {
     this._montarJogo(info);
     this._montarPausa();
     this._montarFim();
+    escalarInterface(this.ui, { aoMudar: (compacta) => this._ajustarFim(compacta) });
     this.mostrar("jogo");
 
     const pararDeOuvir = entrada.aoMudarModo(() => this._atualizarDicas());
@@ -139,18 +139,74 @@ export class Hud {
 
   _montarFim() {
     const { fundo, pilha } = painelDeTela("fim");
-    this.tituloFim = texto("", 110, CORES.tinta);
-    this.subtituloFim = texto("", 38);
-    this.resumo = texto("", 40, CORES.grafite);
-    this.resumo.paddingTop = "10px";
-    this.recordeFim = texto("", 34, "#c98a00");
-    this.botaoPrincipal = botao("principal", "");
-    this.botaoMenuFim = botao("menuFim", "voltar ao caderno", { fundo: "#ffffff" });
-    [this.tituloFim, this.subtituloFim, this.resumo, this.recordeFim, this.botaoPrincipal, this.botaoMenuFim].forEach((c) =>
-      pilha.addControl(c)
-    );
+    this.tituloFim = texto("", 96, CORES.tinta);
+    this.subtituloFim = texto("", 34);
+    this.tempoFim = texto("", 72, CORES.tinta);
+    this.resumo = texto("", 30, "#555");
+    this.recordeFim = texto("", 30, "#c98a00");
+    this.rankingFim = texto("", 28, CORES.grafite);
+    this.destaqueFim = texto("", 28, "#c98a00");
+    this.botaoRankingAcao = botao("acaoRanking", "entrar no ranking", { largura: 340, altura: 66, fundo: "#d9f2dc", tamanho: 30 });
+    this.botaoPrincipal = botao("principal", "", { largura: 380, altura: 74, tamanho: 36 });
+    const linha = new StackPanel("linhaFim");
+    linha.isVertical = false;
+    linha.height = "74px";
+    const menor = { largura: 250, altura: 64, fundo: "#ffffff", tamanho: 28 };
+    this.botaoDeNovo = botao("deNovo", "jogar de novo", menor);
+    this.botaoRankingFase = botao("rankingFase", "ranking da fase", menor);
+    this.botaoMenuFim = botao("menuFim", "voltar ao caderno", menor);
+    for (const b of [this.botaoDeNovo, this.botaoRankingFase, this.botaoMenuFim]) {
+      b.paddingLeft = b.paddingRight = "8px";
+      linha.addControl(b);
+    }
+    this.linhaFim = linha;
+    [
+      this.tituloFim,
+      this.subtituloFim,
+      this.tempoFim,
+      this.resumo,
+      this.recordeFim,
+      this.rankingFim,
+      this.destaqueFim,
+      this.botaoRankingAcao,
+      this.botaoPrincipal,
+      linha,
+    ].forEach((c) => pilha.addControl(c));
     this.ui.addControl(fundo);
     this.telaFim = fundo;
+    this.definirRanking({});
+  }
+
+  _ajustarFim(compacta) {
+    const tamanhos = compacta
+      ? [
+          [this.tituloFim, 66],
+          [this.subtituloFim, 26],
+          [this.tempoFim, 54],
+          [this.resumo, 23],
+          [this.recordeFim, 23],
+          [this.rankingFim, 23],
+          [this.destaqueFim, 23],
+        ]
+      : [
+          [this.tituloFim, 96],
+          [this.subtituloFim, 34],
+          [this.tempoFim, 72],
+          [this.resumo, 30],
+          [this.recordeFim, 30],
+          [this.rankingFim, 28],
+          [this.destaqueFim, 28],
+        ];
+    for (const [t, tamanho] of tamanhos) {
+      t.fontSize = tamanho;
+      t.height = `${Math.round(tamanho * 1.3)}px`;
+    }
+  }
+
+  _botoesFim() {
+    const lista = [this.botaoRankingAcao, this.botaoPrincipal, this.botaoDeNovo, this.botaoRankingFase, this.botaoMenuFim];
+    const botoes = lista.filter((b) => b.isVisible);
+    return { botoes, inicial: Math.max(0, botoes.indexOf(this.botaoPrincipal)) };
   }
 
   mostrar(qual) {
@@ -158,11 +214,12 @@ export class Hud {
     this.telaPausa.isVisible = qual === "pausa";
     this.telaFim.isVisible = qual === "fim";
     this._aparecerFim = false;
-    const botoes = {
-      pausa: [this.botaoContinuar, this.botaoReiniciar, this.botaoMenuPausa],
-      fim: [this.botaoPrincipal, this.botaoMenuFim],
-    };
-    this.navegacao.definir(botoes[qual] ?? []);
+    if (qual === "fim") {
+      const { botoes, inicial } = this._botoesFim();
+      this.navegacao.definir(botoes, { inicial });
+      return;
+    }
+    this.navegacao.definir(qual === "pausa" ? [this.botaoContinuar, this.botaoReiniciar, this.botaoMenuPausa] : []);
   }
 
   mostrarFim(o) {
@@ -170,12 +227,33 @@ export class Hud {
     this.tituloFim.text = o.titulo;
     this.tituloFim.color = o.venceu ? CORES.tinta : CORES.margem;
     this.subtituloFim.text = o.subtitulo;
+    this.tempoFim.text = o.tempo ?? "";
+    this.tempoFim.isVisible = Boolean(o.tempo);
     this.resumo.text = o.resumo;
     this.recordeFim.text = o.recorde ?? "";
+    this.recordeFim.isVisible = Boolean(o.recorde);
     this.botaoPrincipal.textBlock.text = o.botao;
+    this.botaoDeNovo.isVisible = Boolean(o.comDeNovo);
+    this.botaoRankingFase.isVisible = Boolean(o.comRanking);
+    if (!o.venceu) this.definirRanking({});
     this.mostrar("fim");
     this.telaFim.alpha = 0;
     this._aparecerFim = true;
+  }
+
+  definirRanking({ texto: conteudo = "", destaque = "", erro = false, acao = null } = {}) {
+    this.rankingFim.text = conteudo;
+    this.rankingFim.color = erro ? CORES.margem : conteudo.startsWith("ranking offline") ? "#8a6d00" : CORES.grafite;
+    this.rankingFim.isVisible = Boolean(conteudo);
+    this.destaqueFim.text = destaque;
+    this.destaqueFim.isVisible = Boolean(destaque);
+    const mudouAcao = this.botaoRankingAcao.isVisible !== Boolean(acao);
+    this.botaoRankingAcao.isVisible = Boolean(acao);
+    if (acao) this.botaoRankingAcao.textBlock.text = acao;
+    if (mudouAcao && this.telaFim.isVisible) {
+      const { botoes, inicial } = this._botoesFim();
+      this.navegacao.definir(botoes, { inicial });
+    }
   }
 
   mostrarPincel(pincel, comTroca) {
