@@ -763,3 +763,89 @@ body {
     display: none;
   }
 }
+
+.folha-creditos {
+  width: min(760px, 100%);
+}
+.folha-creditos .folha-corpo {
+  outline: none;
+  line-height: var(--linha);
+}
+.creditos-capa {
+  text-align: center;
+}
+.creditos-jogo {
+  margin: 4px 0 0;
+  font-size: 2.6em;
+  line-height: 1.1;
+  color: #1d3c8f;
+}
+.creditos-subtitulo {
+  color: #666;
+}
+.creditos-desenho svg {
+  width: min(320px, 70%);
+  height: auto;
+  fill: none;
+  stroke: #2b2b2b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.creditos-ponte {
+  stroke: #1d3c8f;
+  stroke-width: 4;
+}
+.creditos-boneco circle {
+  fill: #fbf7ea;
+}
+.creditos-borracha rect {
+  fill: #f4b6c2;
+}
+.creditos-borracha circle {
+  fill: #2b2b2b;
+  stroke: none;
+}
+.creditos-rastro {
+  stroke: #e06666;
+  stroke-dasharray: 4 5;
+}
+.creditos-secao {
+  margin-top: var(--linha);
+}
+.creditos-secao h3 {
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: normal;
+  line-height: var(--linha);
+  color: #e06666;
+}
+.creditos-secao p {
+  margin: 0;
+}
+.creditos-nome {
+  font-size: 1.6em;
+  color: #1d3c8f;
+}
+.creditos-equipe,
+.creditos-itens {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.creditos-equipe li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: baseline;
+}
+.creditos-membro {
+  font-size: 1.1em;
+}
+.creditos-itens li::marker {
+  content: "✎ ";
+  color: #1d3c8f;
+}
+.creditos-acoes {
+  justify-content: center;
+  margin-top: var(--linha);
+}
