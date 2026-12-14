@@ -59,7 +59,12 @@ export const matematica = {
   lancadores: [{ x: 95.5, y: 8.2, intervalo: 2.8, vel: -4.5 }],
   estiloObstaculos: { bola: "zero" },
 
-  dificil: { inicial: 10, frascos: [0, 0, 9] },
+  tinta: {
+    trechos: [
+      { x: 28, comprimento: 4.4, nota: "rampa a 45° de cima do 7 (26,9; 3,4) até a quina (30; 6,5): do 7 o pulo não alcança" },
+      { x: 96, comprimento: 8.2, nota: "ponte da borda (96; 7) até (104; 5,5): o vão de 8 é longo demais para o pulo" },
+    ],
+  },
 
   especiais(scene, ctx) {
     const objetos = [];

@@ -1,3 +1,5 @@
+import { orcarTinta } from "./orcamentoTinta.js";
+
 export const DIFICULDADES = {
   facil: {
     id: "facil",
@@ -5,10 +7,8 @@ export const DIFICULDADES = {
     descricao: "Borracha lenta e tinta de sobra.",
     velBorracha: 3.6,
     esperaBorracha: 3.5,
-    tintaMax: 150,
-    tintaInicial: 150,
-    frasco: 60,
     reembolsoDesfazer: 1,
+    tinta: { folga: 1, folgaFixa: 8, reserva: 40, comecaCheio: true },
   },
   medio: {
     id: "medio",
@@ -16,10 +16,8 @@ export const DIFICULDADES = {
     descricao: "O equilíbrio pensado para o jogo.",
     velBorracha: 4.6,
     esperaBorracha: 2.5,
-    tintaMax: 100,
-    tintaInicial: 100,
-    frasco: 50,
     reembolsoDesfazer: 0.5,
+    tinta: { folga: 0.5, folgaFixa: 4, reserva: 20, comecaCheio: true },
   },
   dificil: {
     id: "dificil",
@@ -27,17 +25,15 @@ export const DIFICULDADES = {
     descricao: "Borracha rápida e a tinta exata para terminar.",
     velBorracha: 5.6,
     esperaBorracha: 2,
-    tintaExata: true,
     reembolsoDesfazer: 1,
+    tinta: { folga: 0.1, folgaFixa: 2, reserva: 0, comecaCheio: false },
   },
 };
 
+export function trechosDaFase(def) {
+  return def.tinta?.trechos ?? [];
+}
+
 export function tintaDaFase(def, dif) {
-  const qtdFrascos = def.frascos.length;
-  if (dif.tintaExata) {
-    const { inicial, frascos } = def.dificil;
-    const max = Math.max(inicial, ...frascos.map((f) => f + inicial));
-    return { inicial, max: Math.max(max, 40), frascos: def.frascos.map((_, i) => frascos[i] ?? 0) };
-  }
-  return { inicial: dif.tintaInicial, max: dif.tintaMax, frascos: new Array(qtdFrascos).fill(dif.frasco) };
+  return orcarTinta({ trechos: trechosDaFase(def), frascos: def.frascos ?? [] }, dif.tinta);
 }

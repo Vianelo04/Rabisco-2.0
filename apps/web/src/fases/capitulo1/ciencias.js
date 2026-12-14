@@ -74,7 +74,17 @@ export const ciencias = {
   ],
   tachinhas: [{ x: 87, y: 4 }],
 
-  dificil: { inicial: 34, frascos: [0, 20] },
+  tinta: {
+    trechos: [
+      { x: 12, comprimento: 7, nota: "ponte reta sobre o ácido, de 12 a 19" },
+      {
+        x: 60,
+        comprimento: 18.2,
+        nota: "ponte em dois traços por baixo do Sol, (60; 2) → (69; 2,3) → (78; 4): montar nos planetas é lento demais para fugir da Borracha",
+      },
+      { x: 90, comprimento: 6.4, nota: "rampa a 45° de (85,5; 4) até a quina do degrau em (90; 8,5)" },
+    ],
+  },
 
   especiais(scene, ctx) {
     const objetos = [];

@@ -150,7 +150,12 @@ export const desenhos = {
   estiloObstaculos: { tachinha: "giz" },
   lancadores: [{ x: 87.5, y: 9.2, intervalo: 3.2, vel: -4.5 }],
 
-  dificil: { inicial: 8, frascos: [0, 6, 4] },
+  tinta: {
+    trechos: [
+      { x: 40, comprimento: 5, nota: "rampa a 45° de (36,5; 0), depois do giz, até a quina do degrau em (40; 3,5)" },
+      { x: 88, comprimento: 8.3, nota: "ponte de (88; 8) até (96; 6): o vão de 8 só se pula com um salto perfeito" },
+    ],
+  },
 
   especiais(scene, ctx) {
     const objetos = [];

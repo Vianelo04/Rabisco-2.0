@@ -60,7 +60,12 @@ export const portugues = {
     { x: 83, y: 3.2, intervalo: 2.6, vel: -5 },
   ],
 
-  dificil: { inicial: 46, frascos: [20, 0, 0] },
+  tinta: {
+    trechos: [
+      { x: 12, comprimento: 9, nota: "ponte reta sobre o rasgo, da borda em 12 até 21" },
+      { x: 32, comprimento: 5.7, nota: "rampa a 45° do chão em 28 até a quina do degrau de 4 em 32" },
+    ],
+  },
 
   especiais(scene, ctx) {
     criarRabiscoSolido(scene, ctx, { ...textoEmTracos("A", 1.1), cor: "#e06666", posicao: [1.2, 0], nome: "letraA" });
