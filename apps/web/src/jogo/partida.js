@@ -34,14 +34,15 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   const plataformas = new Map();
   const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas });
   const tinta = tintaDaFase(def, dif);
+  const vidasMax = dif.vidas ?? VIDAS;
   fase.frascos.forEach((f, i) => (f.quantidade = tinta.frascos[i]));
 
   const jogo = {
     estado: "jogando",
     tinta: tinta.inicial,
     tintaMax: tinta.max,
-    vidas: VIDAS,
-    vidasMax: VIDAS,
+    vidas: vidasMax,
+    vidasMax,
     tempo: 0,
     progresso: 0,
     checkpoint: fase.spawn.clone(),
@@ -142,7 +143,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
         subtitulo: final
           ? (def.mensagemFinal ?? "Você escapou da Borracha até a contracapa!")
           : `${def.materia}: a Borracha ficou para trás.`,
-        resumo: `tempo ${formatarTempo(jogo.tempo)}     vidas ${jogo.vidas}/${VIDAS}     dificuldade ${dif.nome}`,
+        resumo: `tempo ${formatarTempo(jogo.tempo)}     vidas ${jogo.vidas}/${vidasMax}     dificuldade ${dif.nome}`,
         recorde: recorde ? "novo recorde!" : `recorde: ${formatarTempo(progresso.recorde(def.id, dif.id))}`,
         botao: final ? "jogar de novo" : "próxima matéria →",
       });
@@ -164,7 +165,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     Object.assign(jogo, {
       estado: "jogando",
       tinta: tinta.inicial,
-      vidas: VIDAS,
+      vidas: vidasMax,
       tempo: 0,
       progresso: 0,
       checkpoint: fase.spawn.clone(),
