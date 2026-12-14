@@ -1,6 +1,11 @@
 import { MeshBuilder, Vector3, Color3, StandardMaterial, PhysicsAggregate, PhysicsShapeType, VertexBuffer } from "@babylonjs/core";
+import { capsulaDoJogador, capsulaTocaCirculo, capsulaTocaSegmento, capsulaTocaRetangulo } from "../objetos/colisao.js";
 
+const MASCARA_CENARIO = 1;
 const MASCARA_BOLA = 4;
+const RAIO_BOLA = 0.42;
+const RAIO_ZERO = 0.47;
+const MEIO_ZERO = 0.12;
 
 function material(scene, nome, hex, emissao, especular = 0) {
   const m = new StandardMaterial(nome, scene);
@@ -57,6 +62,7 @@ export class Obstaculos {
     });
 
     this.matBola = material(scene, "matBola", "#f7f3e6", 0.4);
+    this._eixo = new Vector3();
   }
 
   _criarBola(x, y, vel) {
@@ -65,8 +71,9 @@ export class Obstaculos {
     malha.position.set(x, y, 0);
     this.sombras.addShadowCaster(malha);
 
-    const agg = new PhysicsAggregate(malha, PhysicsShapeType.SPHERE, { mass: 0.6, friction: 0.5, restitution: 0.35, radius: 0.42 }, s);
+    const agg = new PhysicsAggregate(malha, PhysicsShapeType.SPHERE, { mass: 0.6, friction: 0.5, restitution: 0.35, radius: RAIO_BOLA }, s);
     agg.shape.filterMembershipMask = MASCARA_BOLA;
+    agg.shape.filterCollideMask = MASCARA_CENARIO | MASCARA_BOLA;
     agg.body.setLinearVelocity(new Vector3(vel, 0, 0));
     agg.body.setAngularVelocity(new Vector3(0, 0, -vel * 2));
     this.bolas.push({ malha, agg, idade: 0 });
@@ -106,6 +113,22 @@ export class Obstaculos {
     return malha;
   }
 
+  _tocaBola(c, b) {
+    const bp = b.malha.position;
+    if (this.estilo.bola !== "zero") return capsulaTocaCirculo(c, bp.x, bp.y, RAIO_BOLA);
+    const eixo = b.malha.getDirectionToRef(Vector3.UpReadOnly, this._eixo);
+    const ex = eixo.x * MEIO_ZERO;
+    const ey = eixo.y * MEIO_ZERO;
+    return capsulaTocaSegmento(c, bp.x - ex, bp.y - ey, bp.x + ex, bp.y + ey, RAIO_ZERO);
+  }
+
+  _tocaTachinha(c, t) {
+    if (this.estilo.tachinha === "giz") return capsulaTocaSegmento(c, t.x, t.y + 0.16, t.x, t.y + 0.88, 0.16);
+    return (
+      capsulaTocaRetangulo(c, t.x - 0.375, t.x + 0.375, t.y, t.y + 0.18) || capsulaTocaSegmento(c, t.x, t.y + 0.18, t.x, t.y + 0.68, 0.05)
+    );
+  }
+
   _removerBola(b) {
     this.sombras.removeShadowCaster(b.malha);
     b.agg.dispose();
@@ -120,6 +143,7 @@ export class Obstaculos {
 
   atualizar(dt, jogador, derrotarJogador) {
     const p = jogador.posicao;
+    const c = capsulaDoJogador(p);
 
     for (const l of this.lancadores) {
       const dx = l.x - p.x;
@@ -145,18 +169,9 @@ export class Obstaculos {
         this.bolas.splice(this.bolas.indexOf(b), 1);
         continue;
       }
-      if (!jogador.morto && Vector3.Distance(bp, p) < 0.95 && Math.abs(bp.y - p.y) < 1.1) derrotarJogador();
+      if (!jogador.morto && this._tocaBola(c, b)) derrotarJogador();
     }
 
-    if (!jogador.morto) {
-      const pes = p.y - 0.8;
-      for (const t of this.tachinhas) {
-        const altura = this.estilo.tachinha === "giz" ? 0.95 : 0.55;
-        if (Math.abs(p.x - t.x) < 0.5 && pes - t.y < altura && pes - t.y > -0.3) {
-          derrotarJogador();
-          break;
-        }
-      }
-    }
+    if (!jogador.morto && this.tachinhas.some((t) => this._tocaTachinha(c, t))) derrotarJogador();
   }
 }
