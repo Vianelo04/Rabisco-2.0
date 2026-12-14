@@ -311,7 +311,11 @@ export function tijolos(corLinha = "rgba(60,40,20,0.45)", alturaTijolo = 0.7, la
   };
 }
 
-export function balanca(scene, ctx, { polia, a, b, curso, vel = 2.4, tara = 0, larguraA = 2.6, larguraB = 2.4, cor = "#2a6f97" }) {
+export function balanca(
+  scene,
+  ctx,
+  { polia, a, b, curso, vel = 2.4, tara = 0, inicio = 0, larguraA = 2.6, larguraB = 2.4, cor = "#2a6f97" }
+) {
   const yPolia = polia;
   const pratoA = criarRabiscoSolido(scene, ctx, {
     tracos: [
@@ -396,7 +400,7 @@ export function balanca(scene, ctx, { polia, a, b, curso, vel = 2.4, tara = 0, l
   registrarPlataforma(ctx, pratoA.corpo, estadoA);
   registrarPlataforma(ctx, cestoB.corpo, estadoB);
   const som = sons(ctx.audio);
-  let s = 0;
+  let s = inicio;
   let andando = false;
   let guardado = null;
 
@@ -420,6 +424,8 @@ export function balanca(scene, ctx, { polia, a, b, curso, vel = 2.4, tara = 0, l
   }
 
   return {
+    pratoA,
+    cestoB,
     get posicao() {
       return s;
     },
@@ -446,7 +452,7 @@ export function balanca(scene, ctx, { polia, a, b, curso, vel = 2.4, tara = 0, l
       posicionar(0);
     },
     resetar() {
-      s = 0;
+      s = inicio;
       andando = false;
       guardado = null;
       posicionar(0);
