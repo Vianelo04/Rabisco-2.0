@@ -11,16 +11,29 @@ import {
   StandardMaterial,
 } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
+import { bandeiraDoPais } from "@rabisco/compartilhado";
 import { texto, botao, aoAcionar, criarNavegacao, escalarInterface } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { progresso } from "../../nucleo/progresso.js";
-import { formatarTempo } from "../../nucleo/tempo.js";
+import { obterMecanica } from "../../mecanicas/index.js";
+import { mensagemDoFinal, nomeDaFase } from "../../app/fluxo.js";
+import { estaDisponivel, jogadorAtual, verificarConexao } from "../../servicos/ranking.js";
+import { fecharTodasAsFolhas } from "../folhas/folha.js";
+import { abrirRanking } from "../folhas/folhaRanking.js";
+import { abrirPerfil } from "../folhas/folhaPerfil.js";
+import { abrirCreditos } from "../folhas/folhaCreditos.js";
 import { montarCaderno } from "./caderno3d.js";
+import { criarPagina } from "./pagina.js";
+import { montarTelaCapitulos } from "./telaCapitulos.js";
+import { montarTelaCapitulo } from "./telaCapitulo.js";
 
 const CADERNO_X = -6.3;
 const LARGURA_PAINEL = 760;
 const MARGEM_PAINEL = 60;
+const ALTURA_PAINEL = 820;
+const ALTURA_PAINEL_COMPACTO = 600;
+const TELAS_DE_PAGINA = new Set(["abertura", "final"]);
 
 const CONTROLES = {
   teclado: "A D / ← → andar  ·  ESPAÇO pular  ·  MOUSE desenhar\nZ desfazer  ·  R recomeçar  ·  ESC pausa  ·  M som",
@@ -28,7 +41,7 @@ const CONTROLES = {
   controle: "analógico ou direcional anda  ·  A pula  ·  START pausa\nMOUSE desenha  ·  X desfaz  ·  Y troca o pincel",
 };
 
-export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = "capa" }) {
+export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, destino = "capa" }) {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
 
@@ -62,19 +75,12 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     const pixelsPorUnidade = altura / (2 * camera.radius * Math.tan(camera.fov / 2));
     caderno.position.x = camera.target.x - (largura - livre) / 2 / pixelsPorUnidade;
   };
-  let t = 0;
-  scene.onBeforeRenderObservable.add(() => {
-    t += engine.getDeltaTime() / 1000;
-    caderno.rotation.y = Math.sin(t * 0.6) * 0.35;
-    caderno.rotation.x = Math.sin(t * 0.4) * 0.08;
-    caderno.position.y = Math.sin(t * 1.1) * 0.15;
-  });
 
   const ui = AdvancedDynamicTexture.CreateFullscreenUI("menu", true, scene);
 
   const painel = new Rectangle("painel");
   painel.width = `${LARGURA_PAINEL}px`;
-  painel.height = "820px";
+  painel.height = `${ALTURA_PAINEL}px`;
   painel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
   painel.left = `-${MARGEM_PAINEL}px`;
   painel.thickness = 4;
@@ -82,16 +88,25 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   painel.cornerRadius = 18;
   painel.background = "rgba(251, 247, 234, 0.96)";
   ui.addControl(painel);
-  escalarInterface(ui, {
-    aoMudar(compacta) {
-      painel.height = compacta ? "600px" : "820px";
-      enquadrarCaderno(compacta);
-    },
+
+  const pagina = criarPagina(ui, { audio });
+  let compacta = false;
+  const alturaDoPainel = () => (compacta ? ALTURA_PAINEL_COMPACTO : ALTURA_PAINEL);
+
+  let t = 0;
+  scene.onBeforeRenderObservable.add(() => {
+    const dt = engine.getDeltaTime() / 1000;
+    t += dt;
+    caderno.rotation.y = Math.sin(t * 0.6) * 0.35;
+    caderno.rotation.x = Math.sin(t * 0.4) * 0.08;
+    caderno.position.y = Math.sin(t * 1.1) * 0.15;
+    pagina.atualizar(Math.min(dt, 0.1));
   });
 
   const telas = {};
   const navegaveis = {};
   const navegacao = criarNavegacao(entrada);
+  let telaAtual = null;
   const novaTela = (nome) => {
     const pilha = new StackPanel(nome);
     pilha.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
@@ -100,22 +115,41 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     return pilha;
   };
   const mostrar = (nome) => {
+    telaAtual = nome;
+    const naPagina = TELAS_DE_PAGINA.has(nome);
+    painel.isVisible = !naPagina;
+    if (naPagina) pagina.raiz.isVisible = true;
+    else pagina.esconder();
     for (const [n, tela] of Object.entries(telas)) tela.isVisible = n === nome;
-    if (nome === "sumario") atualizarSumario();
     const { botoes, ...opcoes } = navegaveis[nome]?.() ?? { botoes: [] };
     navegacao.definir(botoes, opcoes);
   };
 
+  const recordeLocal = (faseId, difId) => progresso.recorde(faseId, difId);
+  const faseParaRanking = () => fases[Math.max(0, Math.min(fases.length - 1, progresso.desbloqueadas - 1))]?.id;
+  const verRanking = (faseId = faseParaRanking()) =>
+    abrirRanking({ fases, capitulos, faseId, dificuldade: progresso.dificuldade, recordeLocal });
+
   const capa = novaTela("capa");
-  capa.addControl(texto("Rabisco", 150, CORES.tinta));
+  const marca = new Rectangle("marca");
+  marca.height = "176px";
+  marca.thickness = 0;
+  marca.addControl(texto("Rabisco", 150, CORES.tinta));
+  const versao = texto("2.0", 54, CORES.margem);
+  versao.width = "120px";
+  versao.left = "220px";
+  versao.top = "-38px";
+  versao.rotation = -0.18;
+  marca.addControl(versao);
+  capa.addControl(marca);
   const historia = texto(
-    "Um bonequinho rabiscado na margem do caderno ganhou vida.\nUma Borracha gigante está apagando tudo e vem atrás dele.\nDesenhe o caminho, matéria por matéria, até a contracapa!",
-    30,
+    "Um bonequinho rabiscado na margem do caderno ganhou vida.\nUma Borracha gigante está apagando tudo e vem atrás dele.\nDesenhe o caminho, capítulo por capítulo, até a contracapa!",
+    28,
     "#555"
   );
   historia.textWrapping = true;
   historia.width = "720px";
-  historia.height = "170px";
+  historia.height = "126px";
   capa.addControl(historia);
   const controles = texto("", 22);
   controles.textWrapping = true;
@@ -125,16 +159,45 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   const mostrarControles = () => (controles.text = CONTROLES[entrada.modo] ?? CONTROLES.teclado);
   mostrarControles();
   const pararDeOuvir = entrada.aoMudarModo(mostrarControles);
-  const bJogar = aoAcionar(botao("jogar", "abrir o caderno"), () => {
+  const bJogar = aoAcionar(botao("jogar", "abrir o caderno", { largura: 340, altura: 78, tamanho: 40 }), () => {
     audio.iniciar();
     mostrar("dificuldade");
   });
   capa.addControl(bJogar);
-  const bCreditos = aoAcionar(botao("creditos", "créditos", { largura: 220, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
-    mostrar("creditos")
-  );
-  capa.addControl(bCreditos);
-  navegaveis.capa = () => ({ botoes: [bJogar, bCreditos] });
+  const linhaCapa = new StackPanel("linhaCapa");
+  linhaCapa.isVertical = false;
+  linhaCapa.height = "70px";
+  capa.addControl(linhaCapa);
+  const menor = { largura: 200, altura: 62, fundo: "#ffffff", tamanho: 30 };
+  const bRanking = aoAcionar(botao("ranking", "ranking", menor), () => verRanking());
+  const bPerfil = aoAcionar(botao("perfil", "perfil", menor), () => abrirPerfil({ aoFechar: () => atualizarJogador() }));
+  const bCreditos = aoAcionar(botao("creditos", "créditos", menor), () => abrirCreditos());
+  for (const b of [bRanking, bPerfil, bCreditos]) {
+    b.paddingLeft = b.paddingRight = "10px";
+    linhaCapa.addControl(b);
+  }
+  const linhaJogador = texto("", 24, "#777");
+  linhaJogador.height = "40px";
+  capa.addControl(linhaJogador);
+  let conexao = estaDisponivel() ? "verificando" : "offline";
+  const atualizarJogador = () => {
+    const eu = jogadorAtual();
+    if (conexao === "offline") linhaJogador.text = "ranking offline";
+    else if (eu) linhaJogador.text = `jogando como ${bandeiraDoPais(eu.pais)} ${eu.apelido}`;
+    else linhaJogador.text = "crie um perfil para entrar no ranking";
+  };
+  atualizarJogador();
+  if (estaDisponivel()) {
+    verificarConexao().then((r) => {
+      if (scene.isDisposed) return;
+      conexao = r.disponivel && r.ok ? "online" : "offline";
+      atualizarJogador();
+    });
+  }
+  navegaveis.capa = () => {
+    atualizarJogador();
+    return { botoes: [bJogar, bRanking, bPerfil, bCreditos] };
+  };
 
   const telaDif = novaTela("dificuldade");
   telaDif.addControl(texto("Dificuldade", 84, CORES.tinta));
@@ -142,7 +205,7 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
   const botoesDif = Object.values(DIFICULDADES).map((dif) => {
     const b = aoAcionar(botao("dif-" + dif.id, dif.nome, { largura: 420, altura: 78, fundo: corDif[dif.id], tamanho: 42 }), () => {
       progresso.dificuldade = dif.id;
-      mostrar("sumario");
+      mostrar("capitulos");
     });
     telaDif.addControl(b);
     const d = texto(dif.descricao, 26, "#555");
@@ -159,87 +222,93 @@ export function criarMenu({ engine, audio, entrada, fases, acoes, telaInicial = 
     voltar: () => mostrar("capa"),
   });
 
-  const sumario = novaTela("sumario");
-  const tituloSumario = texto("Sumário", 84, CORES.tinta);
-  sumario.addControl(tituloSumario);
-  const subSumario = texto("", 28, "#555");
-  sumario.addControl(subSumario);
-  const itens = fases.map((def, i) => {
-    const b = botao("fase-" + def.id, "", { largura: 600, altura: 88, fundo: "#ffffff", tamanho: 36 });
-    b.textBlock.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-    b.textBlock.paddingLeft = "28px";
-    const aba = new Rectangle("aba");
-    aba.width = "18px";
-    aba.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-    aba.thickness = 0;
-    aba.background = def.cor;
-    b.addControl(aba);
-    const recorde = texto("", 24, "#777");
-    recorde.width = "220px";
-    recorde.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-    recorde.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-    recorde.left = "-20px";
-    b.addControl(recorde);
-    aoAcionar(b, () => {
-      if (i < progresso.desbloqueadas) acoes.jogar(i, progresso.dificuldade);
+  const contexto = { novaTela, navegaveis, mostrar, ir, audio, capitulos, fases, progresso, alturaDoPainel, abrirRanking: verRanking };
+  montarTelaCapitulos(contexto);
+  const telaCapitulo = montarTelaCapitulo(contexto);
+
+  function abrirAbertura(capituloId, fase) {
+    const capitulo = capitulos.find((c) => c.id === capituloId);
+    if (!capitulo) return mostrar("capitulos");
+    progresso.marcarAbertura(capitulo.id);
+    telaCapitulo.abrir(capitulo.id);
+    const mecanica = obterMecanica(capitulo.mecanica);
+    const comFase = fase != null && fases[fase];
+    pagina.mostrar({
+      rotulo: `Capítulo ${capitulo.numero}`,
+      titulo: capitulo.titulo,
+      cor: capitulo.cor ?? CORES.tinta,
+      linhas: capitulo.historia,
+      nota: { titulo: `mecânica: ${mecanica.nome}`, texto: mecanica.descricao ?? "" },
+      botoes: [
+        { rotulo: "← capítulos", acao: () => mostrar("capitulos") },
+        comFase
+          ? { rotulo: `começar: ${nomeDaFase(fases[fase])} ▶`, acao: () => acoes.jogar(fase), principal: true }
+          : { rotulo: "ver as fases ▶", acao: () => mostrar("capitulo"), principal: true },
+      ],
     });
-    sumario.addControl(b);
-    return { b, recorde, def };
+    audio.folhear();
+    mostrar("abertura");
+  }
+
+  function abrirFinal() {
+    pagina.mostrar({
+      rotulo: "a última página",
+      titulo: "Fim do caderno!",
+      cor: CORES.margem,
+      linhas: [mensagemDoFinal(fases), "Obrigado por jogar o Rabisco 2.0!"],
+      nota: { titulo: "e agora?", texto: "Volte às páginas, bata os seus tempos e deixe o seu nome no ranking." },
+      botoes: [
+        { rotulo: "voltar ao caderno", acao: () => mostrar("capitulos") },
+        { rotulo: "ver os créditos", acao: () => abrirCreditos(), principal: true },
+      ],
+    });
+    audio.folhear();
+    mostrar("final");
+  }
+
+  navegaveis.abertura = navegaveis.final = () => ({
+    botoes: pagina.botoes,
+    inicial: pagina.indicePrincipal,
+    voltar: () => mostrar("capitulos"),
   });
-  const voltar2 = aoAcionar(botao("voltar2", "← dificuldade", { largura: 240, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
-    mostrar("dificuldade")
-  );
-  sumario.addControl(voltar2);
-  navegaveis.sumario = () => {
-    const liberados = itens.filter((_, i) => i < progresso.desbloqueadas).map(({ b }) => b);
-    return { botoes: [...liberados, voltar2], inicial: Math.max(0, liberados.length - 1), voltar: () => mostrar("dificuldade") };
-  };
 
-  function atualizarSumario() {
-    const dif = DIFICULDADES[progresso.dificuldade];
-    subSumario.text = `dificuldade: ${dif.nome}`;
-    itens.forEach(({ b, recorde, def }, i) => {
-      const liberada = i < progresso.desbloqueadas;
-      b.textBlock.text = `${i + 1}. ${def.materia}${liberada ? "" : "  🔒"}`;
-      b.alpha = liberada ? 1 : 0.45;
-      const r = progresso.recorde(def.id, dif.id);
-      recorde.text = !liberada ? "complete a anterior" : r != null ? `recorde ${formatarTempo(r)}` : "";
-    });
+  function ir(alvo) {
+    const d = typeof alvo === "string" ? { tela: alvo } : (alvo ?? { tela: "capa" });
+    if (d.tela === "partida") return acoes.jogar(d.fase);
+    if (d.tela === "abertura") return abrirAbertura(d.capitulo, d.fase);
+    if (d.tela === "final") return abrirFinal();
+    if (d.tela === "capitulo") {
+      telaCapitulo.abrir(d.capitulo ?? telaCapitulo.capituloAtual ?? capitulos[0]?.id);
+      return mostrar("capitulo");
+    }
+    mostrar(telas[d.tela] ? d.tela : "capa");
   }
 
-  const creditos = novaTela("creditos");
-  creditos.addControl(texto("Créditos", 84, CORES.tinta));
-  creditos.addControl(texto("Rabisco · jogo de plataforma feito com BabylonJS", 26, "#555"));
-  const integrantes = [
-    ["João Pedro Vianelo Saçço", "estrutura do projeto, menu, dificuldades e regras da partida"],
-    ["João Pedro Maniezzi", "personagem, desenho de plataformas, som e fase Português"],
-    ["Lucas Haddad", "visual do caderno, Borracha, obstáculos, HUD e fase Matemática"],
-    ["Arthur Falcetti", "objetos temáticos e fases Ciências e Desenhos"],
-  ];
-  for (const [nome, parte] of integrantes) {
-    const linhaNome = texto(nome, 36, CORES.grafite);
-    linhaNome.height = "64px";
-    linhaNome.paddingTop = "16px";
-    creditos.addControl(linhaNome);
-    creditos.addControl(texto(parte, 22, "#777"));
-  }
-  const voltarCreditos = aoAcionar(botao("voltarCreditos", "← voltar", { largura: 200, altura: 60, fundo: "#ffffff", tamanho: 30 }), () =>
-    mostrar("capa")
-  );
-  creditos.addControl(voltarCreditos);
-  navegaveis.creditos = () => ({ botoes: [voltarCreditos], voltar: () => mostrar("capa") });
+  escalarInterface(ui, {
+    aoMudar(novaCompacta) {
+      compacta = novaCompacta;
+      painel.height = `${alturaDoPainel()}px`;
+      enquadrarCaderno(compacta);
+      const escala = engine.getRenderHeight() / ui.idealHeight;
+      pagina.ajustar({ largura: engine.getRenderWidth() / escala - 60, altura: compacta ? 580 : 760 });
+      if (telaAtual === "capitulos" || telaAtual === "capitulo") mostrar(telaAtual);
+    },
+  });
 
   entrada.limparAtalhos();
   for (const codigo of ["ArrowUp", "KeyW"]) entrada.aoPressionar(codigo, () => navegacao.mover(-1));
   for (const codigo of ["ArrowDown", "KeyS", "Tab"]) entrada.aoPressionar(codigo, () => navegacao.mover(1));
   for (const codigo of ["Enter", "NumpadEnter", "Space"]) entrada.aoPressionar(codigo, () => navegacao.confirmar());
   for (const codigo of ["Escape", "Backspace"]) entrada.aoPressionar(codigo, () => navegacao.voltar());
-  mostrar(telaInicial);
+  ir(destino);
 
   return {
     scene,
+    ir,
     dispose() {
       pararDeOuvir();
+      fecharTodasAsFolhas();
+      audio.riscar(false);
       scene.dispose();
     },
   };

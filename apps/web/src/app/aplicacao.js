@@ -5,11 +5,13 @@ import { Entrada } from "../nucleo/entrada.js";
 import { Audio } from "../nucleo/audio.js";
 import { DIFICULDADES } from "../nucleo/dificuldades.js";
 import { progresso } from "../nucleo/progresso.js";
-import { FASES } from "../fases/index.js";
+import { CAPITULOS, FASES } from "../fases/index.js";
 import { criarMenu } from "../interface/menu/menu.js";
 import { criarPartida } from "../jogo/partida.js";
 import { TelaCelular } from "../interface/toque/telaCelular.js";
 import { aparelhoLeve, escalaDeRenderizacao } from "../interface/toque/aparelho.js";
+import { definirSomDeClique } from "../interface/som.js";
+import { destinoDaProxima } from "./fluxo.js";
 
 const FONTE_PRINCIPAL = '64px "Patrick Hand"';
 
@@ -45,6 +47,7 @@ export async function iniciarAplicacao() {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false });
   const audio = new Audio();
   destravarSomNoGesto(audio);
+  definirSomDeClique(() => audio.clique());
   const leve = aparelhoLeve();
   ajustarResolucao(engine, leve);
 
@@ -62,14 +65,20 @@ export async function iniciarAplicacao() {
     }, 0);
   }
 
-  function abrirMenu(telaInicial = "capa") {
+  function abrirMenu(destino = "capa") {
     tela.mostrarNoMenu(true);
-    trocar(() => criarMenu({ engine, audio, entrada, fases: FASES, telaInicial, acoes: { jogar } }));
+    trocar(() => criarMenu({ engine, audio, entrada, fases: FASES, capitulos: CAPITULOS, destino, acoes: { jogar } }));
+  }
+
+  function seguir(indice) {
+    const destino = destinoDaProxima(FASES, indice);
+    if (destino.tela === "partida") jogar(destino.fase);
+    else abrirMenu(destino);
   }
 
   function jogar(indice, difId = progresso.dificuldade) {
     const def = FASES[indice];
-    if (!def) return abrirMenu("sumario");
+    if (!def) return abrirMenu("capitulos");
     tela.mostrarNoMenu(false);
     trocar(() =>
       criarPartida({
@@ -82,7 +91,7 @@ export async function iniciarAplicacao() {
         def,
         indice,
         dif: DIFICULDADES[difId] ?? DIFICULDADES.medio,
-        acoes: { menu: () => abrirMenu("sumario"), jogar: (i) => jogar(i), temProxima: indice < FASES.length - 1 },
+        acoes: { menu: () => abrirMenu({ tela: "capitulo", capitulo: def.capitulo }), proxima: () => seguir(indice) },
       })
     );
   }
