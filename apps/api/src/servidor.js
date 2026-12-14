@@ -1,8 +1,9 @@
 import { criarApp } from "./app.js";
 import { abrirBanco } from "./banco/conexao.js";
-import { ErroDeConfiguracao, lerAmbiente } from "./config/ambiente.js";
+import { ErroDeConfiguracao, carregarArquivoDeAmbiente, lerAmbiente } from "./config/ambiente.js";
 
 async function iniciar() {
+  carregarArquivoDeAmbiente();
   const config = lerAmbiente();
   const banco = abrirBanco(config.caminhoBanco);
   const app = await criarApp({ config, banco });

@@ -9,7 +9,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/servidor.js",
+    "dev": "node --watch src/servidor.js",
     "start": "node src/servidor.js"
   },
   "dependencies": {

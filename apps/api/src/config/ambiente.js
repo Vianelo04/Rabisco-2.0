@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 
 export class ErroDeConfiguracao extends Error {
   constructor(problemas) {
@@ -55,6 +56,12 @@ function lerConfiancaNoProxy(texto, problemas) {
   if (/^\d+$/.test(texto)) return Number(texto);
   problemas.push('CONFIAR_PROXY deve ser "false", "true" ou o número de proxies na frente da API.');
   return false;
+}
+
+export function carregarArquivoDeAmbiente(caminho = ".env") {
+  if (!existsSync(caminho)) return false;
+  process.loadEnvFile(caminho);
+  return true;
 }
 
 export function lerAmbiente(env = process.env) {
