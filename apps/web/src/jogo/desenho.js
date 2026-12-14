@@ -245,4 +245,44 @@ export class Desenho {
     this.cancelar();
     [...this.tracos].forEach((t) => this.apagar(t, true));
   }
+
+  retrato() {
+    return this.tracos.map((tr) => ({
+      traco: tr,
+      pontos: tr.pontos.map((p) => p.clone()),
+      visual: tr.visual.map((p) => p.clone()),
+      comprimento: tr.comprimento,
+      pincel: tr.pincel,
+      posicao: tr.dinamico ? tr.no.position.clone() : null,
+      rotacao: tr.dinamico ? (tr.no.rotationQuaternion?.clone() ?? null) : null,
+    }));
+  }
+
+  restaurar(retrato) {
+    this.cancelar();
+    const guardados = new Set(retrato.map((r) => r.traco));
+    for (const tr of [...this.tracos]) if (!guardados.has(tr)) this.apagar(tr, true);
+    for (const r of retrato) {
+      if (!this.tracos.includes(r.traco)) r.traco = this._recriar(r);
+      if (r.traco && r.posicao) this._reposicionar(r.traco, r.posicao, r.rotacao);
+    }
+    this.tracos = retrato.map((r) => r.traco).filter(Boolean);
+  }
+
+  _recriar({ pontos, visual, comprimento, pincel }) {
+    const antes = this.tracos.length;
+    this.atual = { pontos: pontos.map((p) => p.clone()), visual: visual.map((p) => p.clone()), comprimento, malhas: [], pincel };
+    this._redesenhar();
+    this.terminar();
+    return this.tracos.length > antes ? this.tracos[this.tracos.length - 1] : null;
+  }
+
+  _reposicionar(tr, posicao, rotacao) {
+    tr.corpo.disablePreStep = false;
+    tr.no.position.copyFrom(posicao);
+    if (rotacao) tr.no.rotationQuaternion = rotacao.clone();
+    tr.corpo.setLinearVelocity(Vector3.Zero());
+    tr.corpo.setAngularVelocity(Vector3.Zero());
+    this.scene.onAfterPhysicsObservable.addOnce(() => (tr.corpo.disablePreStep = true));
+  }
 }

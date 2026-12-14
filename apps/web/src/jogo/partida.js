@@ -47,7 +47,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     progresso: 0,
     checkpoint: fase.spawn.clone(),
     tintaNoCheckpoint: tinta.inicial,
-    tracosNoCheckpoint: new Set(),
+    tracosNoCheckpoint: [],
   };
 
   const jogador = new Jogador(scene, entrada, luz.sombras, efeitos, audio);
@@ -72,7 +72,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
   function salvarCheckpoint() {
     jogo.tintaNoCheckpoint = jogo.tinta;
-    jogo.tracosNoCheckpoint = new Set(desenho.tracos);
+    jogo.tracosNoCheckpoint = desenho.retrato();
     fase.frascos.forEach((f) => (f.garantido = f.coletado));
   }
 
@@ -84,7 +84,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
         f.no.setEnabled(f.quantidade > 0);
       }
     }
-    for (const tr of [...desenho.tracos]) if (!jogo.tracosNoCheckpoint.has(tr)) desenho.apagar(tr, true);
+    desenho.restaurar(jogo.tracosNoCheckpoint);
   }
 
   function perderVida() {
@@ -170,7 +170,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
       progresso: 0,
       checkpoint: fase.spawn.clone(),
       tintaNoCheckpoint: tinta.inicial,
-      tracosNoCheckpoint: new Set(),
+      tracosNoCheckpoint: [],
     });
     jogador.travado = false;
     jogador.reviver(jogo.checkpoint);
