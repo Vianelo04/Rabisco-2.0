@@ -87,6 +87,15 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     desenho.restaurar(jogo.tracosNoCheckpoint);
   }
 
+  let esperaDaMorte = null;
+
+  function depoisDaMorte(acao, ms) {
+    esperaDaMorte = setTimeout(() => {
+      esperaDaMorte = null;
+      if (!scene.isDisposed) acao();
+    }, ms);
+  }
+
   function perderVida() {
     if (jogador.morto || jogo.estado !== "jogando") return;
     efeitos.puf(jogador.posicao.clone());
@@ -95,12 +104,12 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
     jogo.vidas--;
     audio.derrota();
     if (jogo.vidas <= 0) {
-      setTimeout(() => !scene.isDisposed && fimDeJogo(), 700);
+      depoisDaMorte(fimDeJogo, 700);
       return;
     }
     hud.aviso(jogo.vidas === 1 ? "última vida!" : `restam ${jogo.vidas} vidas`);
-    setTimeout(() => {
-      if (scene.isDisposed || jogo.estado === "fim") return;
+    depoisDaMorte(() => {
+      if (jogo.estado === "fim") return;
       obstaculos.limpar();
       voltarAoCheckpoint();
       jogador.reviver(jogo.checkpoint);
@@ -152,6 +161,8 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
   }
 
   function recomecar() {
+    clearTimeout(esperaDaMorte);
+    esperaDaMorte = null;
     desenho.limpar();
     obstaculos.limpar();
     fase.resetar();
