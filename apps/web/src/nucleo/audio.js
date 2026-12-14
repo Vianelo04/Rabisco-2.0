@@ -132,6 +132,47 @@ export class Audio {
     );
   }
 
+  _sopro(dur, { de, pico, ate, vol = 0.3, q = 1, tipo = "lowpass", subida = 0.2 } = {}) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const fonte = this.ctx.createBufferSource();
+    fonte.buffer = this.ruido;
+    const filtro = this.ctx.createBiquadFilter();
+    filtro.type = tipo;
+    filtro.Q.value = q;
+    filtro.frequency.setValueAtTime(de, t);
+    filtro.frequency.exponentialRampToValueAtTime(pico, t + dur * subida);
+    filtro.frequency.exponentialRampToValueAtTime(ate, t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.06, dur * subida));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    fonte.connect(filtro).connect(g).connect(this.mestre);
+    fonte.start(t, Math.random());
+    fonte.stop(t + dur + 0.02);
+  }
+
+  fogo() {
+    this._sopro(0.85, { de: 220, pico: 1700, ate: 380, vol: 0.32, q: 2.2, subida: 0.22 });
+    this._sopro(0.5, { de: 900, pico: 2600, ate: 700, vol: 0.08, tipo: "bandpass", q: 3 });
+    this._tom(120, 0.6, { tipo: "sawtooth", ate: 55, vol: 0.06 });
+  }
+
+  foguete() {
+    this._chiado(0.12, { vol: 0.28, freq: 260, tipo: "lowpass" });
+    this._sopro(1.1, { de: 300, pico: 3200, ate: 1800, vol: 0.2, tipo: "bandpass", q: 1.6, subida: 0.75 });
+    this._tom(160, 0.9, { tipo: "sawtooth", ate: 640, vol: 0.035 });
+  }
+
+  clique() {
+    this._tom(920, 0.05, { tipo: "triangle", vol: 0.08 });
+    this._chiado(0.035, { vol: 0.07, freq: 3600, q: 1.2 });
+  }
+
+  folhear() {
+    this._sopro(0.4, { de: 1800, pico: 5200, ate: 1400, vol: 0.1, tipo: "bandpass", q: 0.8, subida: 0.35 });
+  }
+
   _criarRisco() {
     const fonte = this.ctx.createBufferSource();
     fonte.buffer = this.ruido;
