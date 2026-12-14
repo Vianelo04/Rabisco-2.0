@@ -1,0 +1,8 @@
+**
+!package.json
+!package-lock.json
+!apps/web/package.json
+!apps/api/package.json
+!apps/api/src/**
+!packages/compartilhado/package.json
+!packages/compartilhado/src/**
