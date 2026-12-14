@@ -66,8 +66,8 @@ Uma fase é um objeto de dados lido por `fases/construtor.js`: `id`, `materia`, 
 
 ## Máscaras de colisão
 
-| máscara | uso |
-| ------- | --- |
-| 1 | cenário e traços |
-| 2 | jogador |
-| 4 | bolas e projéteis |
+| máscara | uso               |
+| ------- | ----------------- |
+| 1       | cenário e traços  |
+| 2       | jogador           |
+| 4       | bolas e projéteis |
