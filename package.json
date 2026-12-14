@@ -15,6 +15,8 @@
     "dev": "npm run dev -w @rabisco/web",
     "build": "npm run build -w @rabisco/web",
     "preview": "npm run preview -w @rabisco/web",
+    "dev:api": "npm run dev -w @rabisco/api",
+    "start:api": "npm run start -w @rabisco/api",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
