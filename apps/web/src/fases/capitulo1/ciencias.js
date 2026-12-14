@@ -69,7 +69,7 @@ export const ciencias = {
     [80, 4],
   ],
   frascos: [
-    [21.5, 1.2],
+    [58.5, 3.2],
     [84, 5.3],
   ],
   tachinhas: [{ x: 87, y: 4 }],
