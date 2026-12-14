@@ -11,17 +11,7 @@ import {
 } from "@babylonjs/core";
 import { criarRabiscoSolido, materialCaneta } from "./rabiscoSolido.js";
 import { materialDeCanvas } from "../cena/papel.js";
-
-export function tocaRetangulo(p, x0, x1, y0, y1) {
-  return p.x + 0.3 > x0 && p.x - 0.3 < x1 && p.y + 0.75 > y0 && p.y - 0.8 < y1;
-}
-
-function distSegmento(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
-}
+import { capsulaDoJogador, capsulaTocaSegmento, capsulaTocaRetangulo, capsulaTocaTracos } from "./colisao.js";
 
 function particulas(scene, ctx, nome, emissor, cfg) {
   const ps = new ParticleSystem(nome, cfg.capacidade ?? 200, scene);
@@ -47,6 +37,7 @@ function particulas(scene, ctx, nome, emissor, cfg) {
 }
 
 export function perigoGiratorio(scene, ctx, { centro: [cx, cy], braco = 1.1, vel = 2, cor = "#d64545" }) {
+  const raio = 0.13;
   const r = criarRabiscoSolido(scene, ctx, {
     tracos: [
       [
@@ -59,7 +50,7 @@ export function perigoGiratorio(scene, ctx, { centro: [cx, cy], braco = 1.1, vel
       ],
     ].map((t) => t.map(([x, y]) => [x * 0.7071, y * 0.7071])),
     cor,
-    raio: 0.13,
+    raio,
     solido: false,
     posicao: [cx, cy],
     nome: "vezes",
@@ -71,13 +62,11 @@ export function perigoGiratorio(scene, ctx, { centro: [cx, cy], braco = 1.1, vel
       ang += vel * dt;
       r.mover(cx, cy, ang);
       if (jogador.morto) return;
-      const p = jogador.posicao;
+      const c = capsulaDoJogador(jogador.posicao);
       for (const a of [ang + Math.PI / 4, ang - Math.PI / 4]) {
         const ex = Math.cos(a) * braco;
         const ey = Math.sin(a) * braco;
-        for (const oy of [-0.5, 0, 0.5]) {
-          if (distSegmento(p.x, p.y + oy, cx - ex, cy - ey, cx + ex, cy + ey) < 0.42) return perderVida();
-        }
+        if (capsulaTocaSegmento(c, cx - ex, cy - ey, cx + ex, cy + ey, raio)) return perderVida();
       }
     },
     resetar() {
@@ -128,7 +117,7 @@ export function liquido(scene, ctx, { x0, x1, y, cor1 = "#ff7a1a", cor2 = "#d62f
     atualizar(dt, { jogador, perderVida }) {
       t += dt;
       plano.position.y = y - 0.4 + Math.sin(t * 2) * 0.06;
-      if (!jogador.morto && tocaRetangulo(jogador.posicao, x0, x1, -100, y - 0.05)) perderVida();
+      if (!jogador.morto && capsulaTocaRetangulo(capsulaDoJogador(jogador.posicao), x0, x1, -100, y - 0.15)) perderVida();
     },
     resetar() {},
   };
@@ -177,9 +166,7 @@ export function gotejador(scene, ctx, { x, yTopo, intervalo = 1.6, cor = "#5bd16
         const p = g.malha.position;
         const hit = pe.raycast(p, new Vector3(p.x, p.y - g.vel * dt - 0.2, 0), { collideWith: 1 });
         const bateu = hit.hasHit || p.y < -14;
-        if (!jogador.morto && Math.abs(jogador.posicao.x - p.x) < 0.45 && Math.abs(jogador.posicao.y - p.y) < 0.95) {
-          perderVida();
-        }
+        if (!jogador.morto && capsulaTocaSegmento(capsulaDoJogador(jogador.posicao), p.x, p.y - 0.07, p.x, p.y + 0.07, 0.175)) perderVida();
         if (bateu) {
           if (p.y > -14) ctx.efeitos.respingo?.(p.clone(), cor);
           g.malha.dispose();
@@ -251,7 +238,13 @@ export function vulcao(scene, ctx, { x, yBase, altura = 2.4, base = 5.2, interva
         erupcao = ativa;
         ativa ? lava.start() : lava.stop();
       }
-      if (erupcao && !jogador.morto && tocaRetangulo(jogador.posicao, x - 0.8, x + 0.8, cratera.y - 0.3, cratera.y + 5)) perderVida();
+      if (
+        erupcao &&
+        !jogador.morto &&
+        capsulaTocaRetangulo(capsulaDoJogador(jogador.posicao), x - 0.8, x + 0.8, cratera.y - 0.3, cratera.y + 5)
+      ) {
+        perderVida();
+      }
     },
     resetar() {
       t = 0;
@@ -259,50 +252,54 @@ export function vulcao(scene, ctx, { x, yBase, altura = 2.4, base = 5.2, interva
   };
 }
 
+const DRAGAO = {
+  corpo: [
+    [-1.2, 1.2],
+    [-0.6, 0.6],
+    [0.4, 0.5],
+    [1.2, 0.8],
+    [1.9, 1.5],
+    [2.3, 1.1],
+  ],
+  pernas: [
+    [-0.6, 0.6],
+    [-0.5, 0],
+    [-0.2, 0.5],
+    [0.4, 0],
+    [0.5, 0.5],
+  ],
+  cabeca: [
+    [-1.2, 1.2],
+    [-1.1, 2.0],
+    [-1.6, 2.3],
+    [-2.1, 2.1],
+    [-1.8, 1.8],
+    [-1.2, 1.7],
+  ],
+  asa: [
+    [0, 0.9],
+    [0.2, 2.1],
+    [0.8, 1.5],
+    [1.1, 2.2],
+    [1.2, 0.9],
+  ],
+  espinhos: [
+    [-0.4, 0.75],
+    [-0.25, 1.05],
+    [-0.05, 0.7],
+    [0.15, 1.0],
+    [0.35, 0.65],
+  ],
+};
+
 export function dragao(scene, ctx, { x, y, alcance = 7, intervalo = 3.4, duracao = 1.3 }) {
+  const { corpo, pernas, cabeca, asa, espinhos } = DRAGAO;
+  const perigosos = [corpo, pernas, asa, espinhos];
   const no = new TransformNode("dragao", scene);
   no.position.set(x, y, 0);
   if (ctx.raiz) no.parent = ctx.raiz;
   const desenho = criarRabiscoSolido(scene, ctx, {
-    tracos: [
-      [
-        [-1.2, 1.2],
-        [-0.6, 0.6],
-        [0.4, 0.5],
-        [1.2, 0.8],
-        [1.9, 1.5],
-        [2.3, 1.1],
-      ],
-      [
-        [-0.6, 0.6],
-        [-0.5, 0],
-        [-0.2, 0.5],
-        [0.4, 0],
-        [0.5, 0.5],
-      ],
-      [
-        [-1.2, 1.2],
-        [-1.1, 2.0],
-        [-1.6, 2.3],
-        [-2.1, 2.1],
-        [-1.8, 1.8],
-        [-1.2, 1.7],
-      ],
-      [
-        [0, 0.9],
-        [0.2, 2.1],
-        [0.8, 1.5],
-        [1.1, 2.2],
-        [1.2, 0.9],
-      ],
-      [
-        [-0.4, 0.75],
-        [-0.25, 1.05],
-        [-0.05, 0.7],
-        [0.15, 1.0],
-        [0.35, 0.65],
-      ],
-    ],
+    tracos: [corpo, pernas, cabeca, asa, espinhos],
     cor: "#3f9e4d",
     raio: 0.12,
     solido: false,
@@ -338,16 +335,17 @@ export function dragao(scene, ctx, { x, y, alcance = 7, intervalo = 3.4, duracao
       t += dt;
       const ciclo = t % intervalo;
       const ativo = ciclo > intervalo - duracao;
-      desenho.mover(x, y + (ciclo > intervalo - duracao - 0.6 ? Math.sin(t * 30) * 0.05 : 0), 0);
+      const tremor = ciclo > intervalo - duracao - 0.6 ? Math.sin(t * 30) * 0.05 : 0;
+      desenho.mover(x, y + tremor, 0);
       if (ativo !== cuspindo) {
         cuspindo = ativo;
         ativo ? fogo.start() : fogo.stop();
         if (ativo) ctx.audio?.fogo?.();
       }
       if (jogador.morto) return;
-      const p = jogador.posicao;
-      if (tocaRetangulo(p, x - 1.4, x + 1.1, y, y + 1.5)) return perderVida();
-      if (cuspindo && tocaRetangulo(p, boca.x - alcance, boca.x, boca.y - 0.7, boca.y + 0.5)) perderVida();
+      const c = capsulaDoJogador(jogador.posicao);
+      if (capsulaTocaTracos(c, perigosos, 0, x, y + tremor)) return perderVida();
+      if (cuspindo && capsulaTocaRetangulo(c, boca.x - alcance, boca.x, boca.y - 0.7, boca.y + 0.5)) perderVida();
     },
     resetar() {
       t = 0;

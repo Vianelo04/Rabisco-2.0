@@ -1,4 +1,5 @@
 import { MeshBuilder, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
+import { capsulaDoJogador, capsulaTocaRetangulo } from "../objetos/colisao.js";
 
 const LARGURA = 2.3;
 const ALTURA = 2.5;
@@ -137,7 +138,11 @@ export class Borracha {
       }
     }
 
-    if (!jogador.morto && Math.abs(p.x - this.x) < LARGURA / 2 + 0.25 && Math.abs(p.y - this.y) < ALTURA / 2 + 0.7) {
+    const y = this.raiz.position.y;
+    if (
+      !jogador.morto &&
+      capsulaTocaRetangulo(capsulaDoJogador(p), this.x - LARGURA / 2, this.x + LARGURA / 2, y - ALTURA / 2, y + ALTURA / 2)
+    ) {
       derrotarJogador();
     }
     return acordou;

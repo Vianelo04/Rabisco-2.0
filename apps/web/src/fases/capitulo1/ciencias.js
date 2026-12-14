@@ -2,6 +2,7 @@ import { MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { criarRabiscoSolido, circulo } from "../../objetos/rabiscoSolido.js";
 import { plataformaMovel, caminhos } from "../../objetos/plataformas.js";
 import { liquido, vulcao, gotejador } from "../../objetos/perigos.js";
+import { capsulaDoJogador, capsulaTocaCirculo } from "../../objetos/colisao.js";
 
 const VERDE = "#2e7d32";
 const CINZA = "#6d7680";
@@ -20,8 +21,7 @@ function sol(scene, ctx, [x, y], raio) {
     atualizar(dt, { jogador, perderVida }) {
       t += dt;
       esfera.scaling.setAll(1 + Math.sin(t * 3) * 0.05);
-      const p = jogador.posicao;
-      if (!jogador.morto && Math.hypot(p.x - x, p.y - y) < raio + 0.45) perderVida();
+      if (!jogador.morto && capsulaTocaCirculo(capsulaDoJogador(jogador.posicao), x, y, raio * esfera.scaling.x)) perderVida();
     },
   };
 }
