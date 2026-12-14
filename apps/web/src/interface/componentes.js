@@ -1,6 +1,8 @@
 import { Button, TextBlock } from "@babylonjs/gui";
 import { CORES } from "../cena/papel.js";
 import { alturaIdealDaInterface, telaCompacta } from "./toque/aparelho.js";
+import { folhaAberta, fecharFolhaDoTopo } from "./folhas/folha.js";
+import { tocarClique } from "./som.js";
 
 export const FONTE_GUI = "Patrick Hand";
 
@@ -78,8 +80,9 @@ export function botao(nome, rotulo, { largura = 300, altura = 70, fundo = "#fff6
 export function aoAcionar(b, acao) {
   b.acionar = () => {
     const agora = performance.now();
-    if (!b.isVisible || agora - ultimaAcao < INTERVALO_ENTRE_ACOES) return;
+    if (!b.isVisible || folhaAberta() || agora - ultimaAcao < INTERVALO_ENTRE_ACOES) return;
     ultimaAcao = agora;
+    tocarClique();
     acao();
   };
   b.onPointerClickObservable.add(() => b.acionar());
@@ -109,16 +112,17 @@ export function criarNavegacao(entrada) {
       if (botoes.length && !entrada.toque) destacar(inicial);
     },
     mover(passo) {
-      if (!botoes.length) return false;
+      if (!botoes.length || folhaAberta()) return false;
       destacar(indice < 0 ? inicial : (indice + passo + botoes.length) % botoes.length);
       return true;
     },
     confirmar() {
-      if (!botoes.length || performance.now() - desde < ESPERA_AO_TROCAR_TELA) return false;
+      if (!botoes.length || folhaAberta() || performance.now() - desde < ESPERA_AO_TROCAR_TELA) return false;
       (botoes[indice] ?? botoes[inicial]).acionar();
       return true;
     },
     voltar() {
+      if (folhaAberta()) return fecharFolhaDoTopo();
       if (!voltar || performance.now() - desde < ESPERA_AO_TROCAR_TELA) return false;
       voltar();
       return true;
