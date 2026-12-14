@@ -1,12 +1,18 @@
+const dois = (n) => String(n).padStart(2, "0");
+
 export function formatarTempo(seg) {
   const m = Math.floor(seg / 60);
   const s = Math.floor(seg % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
+  return `${m}:${dois(s)}`;
+}
+
+export function formatarMilissegundos(ms) {
+  const centesimos = Math.max(0, Math.floor(Math.round(ms) / 10));
+  const m = Math.floor(centesimos / 6000);
+  const s = Math.floor(centesimos / 100) % 60;
+  return `${m}:${dois(s)}.${dois(centesimos % 100)}`;
 }
 
 export function formatarTempoPreciso(seg) {
-  const m = Math.floor(seg / 60);
-  const s = Math.floor(seg % 60);
-  const c = Math.floor((seg * 100) % 100);
-  return `${m}:${String(s).padStart(2, "0")}.${String(c).padStart(2, "0")}`;
+  return formatarMilissegundos(Math.round(seg * 1000));
 }
