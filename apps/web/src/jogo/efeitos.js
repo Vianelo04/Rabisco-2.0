@@ -1,4 +1,5 @@
 import { ParticleSystem, DynamicTexture, Vector3, Color4 } from "@babylonjs/core";
+import { texturaChama } from "../cena/fogo.js";
 
 export class Efeitos {
   constructor(scene) {
@@ -13,11 +14,25 @@ export class Efeitos {
     ctx.fillRect(0, 0, 64, 64);
     this.textura.hasAlpha = true;
     this.textura.update();
+    this.texturaChama = texturaChama(scene);
   }
 
-  _explosao(pos, { quantidade, cor1, cor2, tamanho = [0.08, 0.2], vida = [0.3, 0.7], forca = [2, 5], gravidade = -12, caixa = 0.2 }) {
+  _explosao(
+    pos,
+    {
+      quantidade,
+      cor1,
+      cor2,
+      tamanho = [0.08, 0.2],
+      vida = [0.3, 0.7],
+      forca = [2, 5],
+      gravidade = -12,
+      caixa = 0.2,
+      textura = this.textura,
+    }
+  ) {
     const ps = new ParticleSystem("efeito", quantidade, this.scene);
-    ps.particleTexture = this.textura;
+    ps.particleTexture = textura;
     ps.emitter = pos.clone();
     ps.minEmitBox = new Vector3(-caixa, -caixa, -0.1);
     ps.maxEmitBox = new Vector3(caixa, caixa, 0.1);
@@ -84,6 +99,34 @@ export class Efeitos {
       forca: [1, 2],
       gravidade: -2,
       caixa: 0.25,
+    });
+  }
+
+  respingo(pos, cor) {
+    const c = Color4.FromHexString(cor + "ff");
+    this._explosao(pos, {
+      quantidade: 14,
+      cor1: c,
+      cor2: new Color4(c.r * 0.7, c.g * 0.7, c.b * 0.7, 1),
+      tamanho: [0.07, 0.17],
+      vida: [0.25, 0.45],
+      forca: [1.5, 3],
+      gravidade: -10,
+      caixa: 0.1,
+    });
+  }
+
+  faiscas(pos) {
+    this._explosao(pos, {
+      quantidade: 10,
+      textura: this.texturaChama,
+      cor1: new Color4(1, 1, 1, 1),
+      cor2: new Color4(1, 0.9, 0.8, 1),
+      tamanho: [0.2, 0.36],
+      vida: [0.2, 0.4],
+      forca: [1, 2.5],
+      gravidade: 3,
+      caixa: 0.12,
     });
   }
 }
