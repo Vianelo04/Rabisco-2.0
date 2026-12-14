@@ -4,15 +4,15 @@ import {
   Color4,
   Color3,
   Matrix,
-  TransformNode,
   ParticleSystem,
   StandardMaterial,
   PhysicsAggregate,
   PhysicsShapeType,
+  PhysicsRaycastResult,
 } from "@babylonjs/core";
 import { criarRabiscoSolido, materialCaneta } from "./rabiscoSolido.js";
 import { materialDeCanvas } from "../cena/papel.js";
-import { CORES_FOGO, materialDeQuadros, desenharColunaDeFogo, desenharBolhaDeLava } from "../cena/fogo.js";
+import { CORES_FOGO, materialDeQuadros, desenharColunaDeFogo, desenharBolhaDeLava, desenharBolaDeFogo } from "../cena/fogo.js";
 import {
   capsulaDoJogador,
   capsulaTocaCirculo,
@@ -41,7 +41,7 @@ function particulas(scene, ctx, nome, emissor, cfg) {
   ps.minEmitPower = cfg.forca?.[0] ?? 1;
   ps.maxEmitPower = cfg.forca?.[1] ?? 3;
   ps.gravity = cfg.gravidade ?? new Vector3(0, -5, 0);
-  ps.blendMode = cfg.aditivo ? ParticleSystem.BLENDMODE_ADD : ParticleSystem.BLENDMODE_STANDARD;
+  ps.blendMode = ParticleSystem.BLENDMODE_STANDARD;
   return ps;
 }
 
@@ -194,6 +194,10 @@ export function gotejador(scene, ctx, { x, yTopo, intervalo = 1.6, cor = "#5bd16
 const COLUNA = { largura: 1.6, altura: 3.9, afundada: 0.25 };
 const QUADRO_COLUNA = { largura: 160, altura: 390 };
 const QUADRO_BOLHA = { tamanho: 64, raio: 25.6 };
+const QUADRO_BOLA = { largura: 192, altura: 96, centro: 48, raio: 38 };
+const RAIO_BOLA_DE_FOGO = 0.3;
+const VEL_BOLA_DE_FOGO = 9.5;
+const INCLINACOES_BOLA_DE_FOGO = [0.1, 0.22, 0.34];
 const TROCA_DE_QUADRO = 0.08;
 
 function poligonoDaColuna(x, y, k) {
@@ -401,9 +405,6 @@ const DRAGAO = {
 export function dragao(scene, ctx, { x, y, alcance = 7, intervalo = 3.4, duracao = 1.3 }) {
   const { corpo, pernas, cabeca, asa, espinhos } = DRAGAO;
   const perigosos = [corpo, pernas, asa, espinhos];
-  const no = new TransformNode("dragao", scene);
-  no.position.set(x, y, 0);
-  if (ctx.raiz) no.parent = ctx.raiz;
   const desenho = criarRabiscoSolido(scene, ctx, {
     tracos: [corpo, pernas, cabeca, asa, espinhos],
     cor: "#3f9e4d",
@@ -417,25 +418,68 @@ export function dragao(scene, ctx, { x, y, alcance = 7, intervalo = 3.4, duracao
   olho.position.set(-1.6, 2.1, -0.15);
   olho.parent = desenho.no;
 
-  const boca = new Vector3(x - 2.2, y + 1.95, 0);
-  const fogo = particulas(scene, ctx, "fogo", boca, {
-    capacidade: 500,
-    caixaMin: new Vector3(0, -0.15, 0),
-    caixaMax: new Vector3(0, 0.15, 0),
-    cor1: new Color4(1, 0.85, 0.2, 1),
-    cor2: new Color4(1, 0.3, 0.05, 1),
-    tamanho: [0.25, 0.6],
-    vida: [0.45, 0.6],
-    taxa: 300,
-    dir1: new Vector3(-1, -0.25, 0),
-    dir2: new Vector3(-1, 0.05, 0),
-    forca: [alcance * 1.6, alcance * 2],
-    gravidade: new Vector3(0, -2, 0),
-    aditivo: true,
-  });
+  const boca = new Vector3(x - 2.2, y + 1.95, -0.1);
+  const escala = RAIO_BOLA_DE_FOGO / QUADRO_BOLA.raio;
+  const quadros = materialDeQuadros(scene, "matBolaDeFogo", QUADRO_BOLA.largura, QUADRO_BOLA.altura, 3, (c, ox, l, a, q) =>
+    desenharBolaDeFogo(c, ox + QUADRO_BOLA.centro, a / 2, QUADRO_BOLA.raio, q)
+  );
+  const modelo = MeshBuilder.CreatePlane("bolaDeFogo", { width: QUADRO_BOLA.largura * escala, height: QUADRO_BOLA.altura * escala }, scene);
+  modelo.bakeTransformIntoVertices(Matrix.Translation((QUADRO_BOLA.largura / 2 - QUADRO_BOLA.centro) * escala, 0, 0));
+  modelo.material = quadros.material;
+  modelo.setEnabled(false);
+  const bolas = [];
+  const fisica = scene.getPhysicsEngine();
+  const acerto = new PhysicsRaycastResult();
+  const de = new Vector3();
+  const ate = new Vector3();
+
+  function cuspir(indice) {
+    const inclinacao = INCLINACOES_BOLA_DE_FOGO[indice % INCLINACOES_BOLA_DE_FOGO.length];
+    const norma = Math.hypot(1, inclinacao);
+    const malha = modelo.clone("bolaDeFogo");
+    malha.setEnabled(true);
+    malha.position.copyFrom(boca);
+    malha.rotation.z = Math.atan2(inclinacao, 1);
+    bolas.push({ malha, vx: -VEL_BOLA_DE_FOGO / norma, vy: (-VEL_BOLA_DE_FOGO * inclinacao) / norma, tamanho: 0.3, sumindo: false });
+  }
+
+  function removerBola(b, faiscas) {
+    if (faiscas) ctx.efeitos.faiscas?.(b.malha.position.clone());
+    b.malha.dispose();
+    bolas.splice(bolas.indexOf(b), 1);
+  }
+
+  function moverBola(b, dt) {
+    const p = b.malha.position;
+    if (b.sumindo) {
+      b.tamanho -= dt * 7;
+      if (b.tamanho <= 0) return removerBola(b, false);
+    } else {
+      b.tamanho = Math.min(1, b.tamanho + dt * 8);
+      const passo = Math.hypot(b.vx, b.vy) * dt;
+      const k = (passo + RAIO_BOLA_DE_FOGO) / passo;
+      de.set(p.x, p.y, 0);
+      ate.set(p.x + b.vx * dt * k, p.y + b.vy * dt * k, 0);
+      if (fisica) {
+        fisica.raycastToRef(de, ate, acerto, { collideWith: 1 });
+        if (acerto.hasHit) return removerBola(b, true);
+      }
+      p.x += b.vx * dt;
+      p.y += b.vy * dt;
+      const excesso = boca.x - alcance + RAIO_BOLA_DE_FOGO - p.x;
+      if (excesso >= 0) {
+        p.x += excesso;
+        p.y += (excesso * b.vy) / b.vx;
+        b.sumindo = true;
+      }
+    }
+    b.malha.scaling.setAll(b.tamanho);
+  }
 
   let t = 0;
   let cuspindo = false;
+  let disparos = 0;
+  let proxima = 0;
   return {
     atualizar(dt, { jogador, perderVida }) {
       t += dt;
@@ -445,16 +489,31 @@ export function dragao(scene, ctx, { x, y, alcance = 7, intervalo = 3.4, duracao
       desenho.mover(x, y + tremor, 0);
       if (ativo !== cuspindo) {
         cuspindo = ativo;
-        ativo ? fogo.start() : fogo.stop();
+        proxima = 0;
         if (ativo) ctx.audio?.fogo?.();
       }
+      if (cuspindo) {
+        proxima -= dt;
+        if (proxima <= 0) {
+          proxima = 0.28;
+          cuspir(disparos++);
+        }
+      }
+      quadros.mostrar(Math.floor(t / TROCA_DE_QUADRO));
+      for (const b of [...bolas]) moverBola(b, dt);
+
       if (jogador.morto) return;
       const c = capsulaDoJogador(jogador.posicao);
       if (capsulaTocaTracos(c, perigosos, 0, x, y + tremor)) return perderVida();
-      if (cuspindo && capsulaTocaRetangulo(c, boca.x - alcance, boca.x, boca.y - 0.7, boca.y + 0.5)) perderVida();
+      if (bolas.some(({ malha, tamanho }) => capsulaTocaCirculo(c, malha.position.x, malha.position.y, RAIO_BOLA_DE_FOGO * tamanho))) {
+        perderVida();
+      }
     },
     resetar() {
       t = 0;
+      cuspindo = false;
+      disparos = 0;
+      [...bolas].forEach((b) => removerBola(b, false));
     },
   };
 }
