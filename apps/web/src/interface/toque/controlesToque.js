@@ -3,7 +3,7 @@ const ICONES = {
   direita: '<svg viewBox="0 0 48 48"><path d="M17 9 L35 23.5 L16 39 Z" /></svg>',
   pulo: '<svg viewBox="0 0 48 48"><path d="M24 8 L39 27 L29 27 L29 40 L19 40 L19 27 L9 27 Z" /></svg>',
   desfazer:
-    '<svg viewBox="0 0 48 48"><path class="linha" d="M14 21 C20 11 36 12 37 26 C38 36 27 40 20 37" /><path d="M8 12 L12 27 L23 19 Z" /></svg>',
+    '<svg viewBox="0 0 48 48"><path class="linha" d="M16 18 H28 C35 18 40 23 40 29.5 C40 36 35 40 28 40 H20" /><path d="M5 18 L18 7 L18 29 Z" /></svg>',
   pincel: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" /></svg>',
   pausa: '<svg viewBox="0 0 48 48"><path d="M15 11 L21 11 L20 37 L14 37 Z M28 11 L34 11 L33 37 L27 37 Z" /></svg>',
 };
