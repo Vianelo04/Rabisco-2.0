@@ -34,22 +34,41 @@ export class Desenho {
     this.materiais = new Map();
     this.pinceis = ctx.pinceis?.length ? ctx.pinceis : [PINCEL_CANETA];
     this.indicePincel = 0;
+    this.ponteiro = null;
+    this.ponteiroX = 0;
+    this.ponteiroY = 0;
 
     scene.onPointerObservable.add((info) => {
-      const botao = info.event.button;
+      const e = info.event;
+      const doTraco = this.atual && e.pointerId === this.ponteiro;
       switch (info.type) {
         case PointerEventTypes.POINTERDOWN:
-          if (botao === 0) this.comecar();
-          else if (botao === 2) this.desfazer();
+          if (e.button === 2) this.desfazer();
+          else if (e.button === 0 && !this.atual) {
+            this.ponteiro = e.pointerId;
+            this._lerPonteiro(e);
+            this.comecar();
+          }
           break;
         case PointerEventTypes.POINTERMOVE:
-          if (this.atual) this.continuar();
+          if (doTraco) {
+            this._lerPonteiro(e);
+            this.continuar();
+          }
           break;
         case PointerEventTypes.POINTERUP:
-          if (botao === 0) this.terminar();
+          if (doTraco && e.button === 0) this.terminar();
           break;
       }
     });
+  }
+
+  _lerPonteiro(e) {
+    const motor = this.scene.getEngine();
+    const caixa = motor.getInputElementClientRect();
+    if (!caixa?.width || !caixa.height) return;
+    this.ponteiroX = ((e.clientX - caixa.left) * motor.getRenderWidth()) / caixa.width;
+    this.ponteiroY = ((e.clientY - caixa.top) * motor.getRenderHeight()) / caixa.height;
   }
 
   get pincel() {
@@ -88,7 +107,8 @@ export class Desenho {
   }
 
   _pontoDoMouse() {
-    const raio = this.scene.createPickingRay(this.scene.pointerX, this.scene.pointerY, Matrix.Identity(), this.camera);
+    const escala = this.scene.getEngine().getHardwareScalingLevel();
+    const raio = this.scene.createPickingRay(this.ponteiroX * escala, this.ponteiroY * escala, Matrix.Identity(), this.camera);
     const t = -raio.origin.z / raio.direction.z;
     const p = raio.origin.add(raio.direction.scale(t));
     p.z = 0;
