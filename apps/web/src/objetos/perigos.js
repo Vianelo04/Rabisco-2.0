@@ -3,6 +3,7 @@ import {
   Vector3,
   Color4,
   Color3,
+  Matrix,
   TransformNode,
   ParticleSystem,
   StandardMaterial,
@@ -11,11 +12,19 @@ import {
 } from "@babylonjs/core";
 import { criarRabiscoSolido, materialCaneta } from "./rabiscoSolido.js";
 import { materialDeCanvas } from "../cena/papel.js";
-import { capsulaDoJogador, capsulaTocaSegmento, capsulaTocaRetangulo, capsulaTocaTracos } from "./colisao.js";
+import { CORES_FOGO, materialDeQuadros, desenharColunaDeFogo, desenharBolhaDeLava } from "../cena/fogo.js";
+import {
+  capsulaDoJogador,
+  capsulaTocaCirculo,
+  capsulaTocaSegmento,
+  capsulaTocaRetangulo,
+  capsulaTocaTracos,
+  capsulaTocaPoligono,
+} from "./colisao.js";
 
 function particulas(scene, ctx, nome, emissor, cfg) {
   const ps = new ParticleSystem(nome, cfg.capacidade ?? 200, scene);
-  ps.particleTexture = ctx.efeitos.textura;
+  ps.particleTexture = cfg.textura ?? ctx.efeitos.textura;
   ps.emitter = emissor;
   ps.minEmitBox = cfg.caixaMin ?? new Vector3(-0.2, 0, 0);
   ps.maxEmitBox = cfg.caixaMax ?? new Vector3(0.2, 0, 0);
@@ -182,8 +191,32 @@ export function gotejador(scene, ctx, { x, yTopo, intervalo = 1.6, cor = "#5bd16
   };
 }
 
+const COLUNA = { largura: 1.6, altura: 3.9, afundada: 0.25 };
+const QUADRO_COLUNA = { largura: 160, altura: 390 };
+const QUADRO_BOLHA = { tamanho: 64, raio: 25.6 };
+const TROCA_DE_QUADRO = 0.08;
+
+function poligonoDaColuna(x, y, k) {
+  const l = COLUNA.largura;
+  const a = COLUNA.altura * k;
+  return [
+    [x - 0.36 * l, y],
+    [x + 0.36 * l, y],
+    [x + 0.22 * l, y + 0.5 * a],
+    [x + 0.1 * l, y + 0.8 * a],
+    [x - 0.1 * l, y + 0.8 * a],
+    [x - 0.22 * l, y + 0.5 * a],
+  ];
+}
+
 export function vulcao(scene, ctx, { x, yBase, altura = 2.4, base = 5.2, intervalo = 4, duracao = 1.4 }) {
-  const cone = MeshBuilder.CreateCylinder("vulcao", { height: altura, diameterTop: 0.9, diameterBottom: base, tessellation: 24 }, scene);
+  const raioTopo = 0.45;
+  const raioBase = base / 2;
+  const cone = MeshBuilder.CreateCylinder(
+    "vulcao",
+    { height: altura, diameterTop: raioTopo * 2, diameterBottom: base, tessellation: 24 },
+    scene
+  );
   cone.position.set(x, yBase + altura / 2, 0);
   const mat = new StandardMaterial("matVulcao", scene);
   mat.diffuseColor = Color3.FromHexString("#8a5a3c");
@@ -200,6 +233,13 @@ export function vulcao(scene, ctx, { x, yBase, altura = 2.4, base = 5.2, interva
   agg.shape.filterMembershipMask = 1;
 
   const cratera = new Vector3(x, yBase + altura, 0);
+  const superficie = (px) => {
+    const d = Math.abs(px - x);
+    if (d <= raioTopo) return cratera.y;
+    if (d >= raioBase) return yBase;
+    return yBase + (altura * (raioBase - d)) / (raioBase - raioTopo);
+  };
+
   const fumaca = particulas(scene, ctx, "fumaca", cratera, {
     cor1: new Color4(0.5, 0.5, 0.5, 0.6),
     cor2: new Color4(0.8, 0.8, 0.8, 0.3),
@@ -211,43 +251,109 @@ export function vulcao(scene, ctx, { x, yBase, altura = 2.4, base = 5.2, interva
     gravidade: new Vector3(0, 0.5, 0),
   });
   fumaca.start();
-  const lava = particulas(scene, ctx, "erupcao", cratera, {
-    capacidade: 400,
-    cor1: new Color4(1, 0.55, 0.1, 1),
-    cor2: new Color4(0.85, 0.15, 0.1, 1),
-    tamanho: [0.15, 0.4],
-    vida: [0.6, 1.2],
-    taxa: 260,
-    dir1: new Vector3(-0.6, 4, 0),
-    dir2: new Vector3(0.6, 6, 0),
-    forca: [1.2, 2],
-    gravidade: new Vector3(0, -14, 0),
-    aditivo: true,
+  const chamas = particulas(scene, ctx, "chamasVulcao", new Vector3(x, cratera.y, -0.1), {
+    textura: ctx.efeitos.texturaChama,
+    capacidade: 120,
+    caixaMin: new Vector3(-0.3, 0, 0),
+    caixaMax: new Vector3(0.3, 0.1, 0),
+    cor1: new Color4(1, 1, 1, 1),
+    cor2: new Color4(1, 0.92, 0.85, 1),
+    tamanho: [0.35, 0.65],
+    vida: [0.25, 0.4],
+    taxa: 50,
+    dir1: new Vector3(-0.25, 1, 0),
+    dir2: new Vector3(0.25, 1, 0),
+    forca: [2.5, 4],
+    gravidade: new Vector3(0, -2, 0),
   });
+
+  const quadrosColuna = materialDeQuadros(scene, "matColunaDeFogo", QUADRO_COLUNA.largura, QUADRO_COLUNA.altura, 3, desenharColunaDeFogo);
+  const coluna = MeshBuilder.CreatePlane("colunaDeFogo", { width: COLUNA.largura, height: COLUNA.altura }, scene);
+  coluna.bakeTransformIntoVertices(Matrix.Translation(0, COLUNA.altura / 2, 0));
+  coluna.material = quadrosColuna.material;
+  coluna.position.set(x, cratera.y - COLUNA.afundada, 0);
+  coluna.setEnabled(false);
+  if (ctx.raiz) coluna.parent = ctx.raiz;
+
+  const quadrosBolha = materialDeQuadros(scene, "matBolhaDeLava", QUADRO_BOLHA.tamanho, QUADRO_BOLHA.tamanho, 2, (c, ox, l, a, q) =>
+    desenharBolhaDeLava(c, ox + l / 2, a / 2, QUADRO_BOLHA.raio, q)
+  );
+  const modeloBolha = MeshBuilder.CreatePlane("bolhaDeLava", { size: QUADRO_BOLHA.tamanho / QUADRO_BOLHA.raio }, scene);
+  modeloBolha.material = quadrosBolha.material;
+  modeloBolha.setEnabled(false);
+  const bolhas = [];
+
+  function soltarBolha() {
+    const malha = modeloBolha.clone("bolhaDeLava");
+    malha.setEnabled(true);
+    const raio = 0.16 + Math.random() * 0.08;
+    malha.scaling.setAll(raio);
+    malha.position.set(x + (Math.random() - 0.5) * 0.4, cratera.y, -0.35);
+    bolhas.push({ malha, raio, vx: (Math.random() - 0.5) * 2.8, vy: 6 + Math.random() * 3, giro: (Math.random() - 0.5) * 6 });
+  }
+
+  function removerBolha(b, respingar) {
+    if (respingar) ctx.efeitos.respingo?.(b.malha.position.clone(), CORES_FOGO.lava);
+    b.malha.dispose();
+    bolhas.splice(bolhas.indexOf(b), 1);
+  }
 
   let t = 0;
   let erupcao = false;
+  let proximaBolha = 0;
   return {
     atualizar(dt, { jogador, perderVida }) {
       t += dt;
       const ciclo = t % intervalo;
-      const ativa = ciclo > intervalo - duracao;
-      const aviso = ciclo > intervalo - duracao - 0.8 && !ativa;
+      const inicio = intervalo - duracao;
+      const ativa = ciclo > inicio;
+      const aviso = ciclo > inicio - 0.8 && !ativa;
       cone.position.x = x + (aviso ? Math.sin(t * 60) * 0.04 : 0);
       if (ativa !== erupcao) {
         erupcao = ativa;
-        ativa ? lava.start() : lava.stop();
+        proximaBolha = 0;
+        if (ativa) chamas.start();
+        else {
+          chamas.stop();
+          chamas.reset();
+        }
       }
-      if (
-        erupcao &&
-        !jogador.morto &&
-        capsulaTocaRetangulo(capsulaDoJogador(jogador.posicao), x - 0.8, x + 0.8, cratera.y - 0.3, cratera.y + 5)
-      ) {
-        perderVida();
+
+      const k = ativa ? Math.min(1, (ciclo - inicio) / 0.15, (intervalo - ciclo) / 0.25) : 0;
+      coluna.setEnabled(k > 0);
+      coluna.scaling.y = Math.max(k, 0.01);
+      const quadro = Math.floor(t / TROCA_DE_QUADRO);
+      quadrosColuna.mostrar(quadro);
+      quadrosBolha.mostrar(quadro);
+
+      if (ativa && intervalo - ciclo > 0.3) {
+        proximaBolha -= dt;
+        if (proximaBolha <= 0) {
+          proximaBolha = 0.1;
+          soltarBolha();
+        }
       }
+      for (const b of [...bolhas]) {
+        const p = b.malha.position;
+        b.vy -= 14 * dt;
+        p.x += b.vx * dt;
+        p.y += b.vy * dt;
+        b.malha.rotation.z += b.giro * dt;
+        if (b.vy < 0 && p.y < superficie(p.x) + b.raio * 0.5) removerBolha(b, true);
+      }
+
+      if (jogador.morto) return;
+      const c = capsulaDoJogador(jogador.posicao);
+      if (k > 0 && capsulaTocaPoligono(c, poligonoDaColuna(x, cratera.y - COLUNA.afundada, k))) return perderVida();
+      if (bolhas.some((b) => capsulaTocaCirculo(c, b.malha.position.x, b.malha.position.y, b.raio))) perderVida();
     },
     resetar() {
       t = 0;
+      erupcao = false;
+      chamas.stop();
+      chamas.reset();
+      coluna.setEnabled(false);
+      [...bolhas].forEach((b) => removerBolha(b, false));
     },
   };
 }
