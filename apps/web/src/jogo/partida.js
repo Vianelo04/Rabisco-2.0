@@ -18,7 +18,7 @@ import { VIDAS, GRAVIDADE, PASSO_FISICA } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
 import { formatarTempo } from "../nucleo/tempo.js";
 
-export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, acoes }) {
+export function criarPartida({ engine, havok, audio, entrada, tela, def, indice, dif, acoes }) {
   entrada.limparAtalhos();
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
@@ -254,6 +254,7 @@ export function criarPartida({ engine, havok, audio, entrada, def, indice, dif, 
 
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 1 / 20);
+    if (tela?.bloqueada && jogo.estado === "jogando") pausar(true);
     toque.mostrar(entrada.toque && jogo.estado === "jogando");
     if (jogo.estado === "pausado") return;
     relogio += dt;
