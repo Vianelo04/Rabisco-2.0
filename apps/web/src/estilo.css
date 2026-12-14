@@ -513,3 +513,32 @@ body {
   border-width: 2px;
   box-shadow: 2px 3px 0 rgba(43, 43, 43, 0.3);
 }
+.perfil-form {
+  margin-top: 4px;
+}
+.perfil-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+.perfil-rotulo {
+  min-width: 4.5em;
+  font-size: 1.15em;
+  color: #1d3c8f;
+}
+.perfil-apelido {
+  width: min(320px, 100%);
+}
+.perfil-pais {
+  width: min(380px, 100%);
+}
+.perfil-dica {
+  margin: 4px 0 0 calc(4.5em + 12px);
+}
+.perfil-previa {
+  min-height: 1.3em;
+  margin: 10px 0 0;
+  color: #1d3c8f;
+}
