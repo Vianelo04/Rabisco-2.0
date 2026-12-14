@@ -95,6 +95,7 @@ export function construirFase(def, ctx) {
     bloco.position.set((c.x0 + c.x1) / 2, c.topo - altura / 2, 0);
     if (c.cor) {
       const m = matChao.clone("matChao" + c.cor);
+      m.diffuseTexture = matChao.diffuseTexture;
       m.diffuseColor = Color3.FromHexString(c.cor);
       bloco.material = m;
     } else bloco.material = matChao;
