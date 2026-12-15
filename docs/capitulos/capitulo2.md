@@ -12,7 +12,7 @@
 
 ## História
 
-> Na contracapa, Rabisco escorregou para dentro da agenda do recreio.
+> Depois da última matéria, Rabisco escorregou para dentro da agenda do recreio.
 > No estojo ele achou um marca-texto verde que deixa os traços elásticos.
 > A Borracha não desistiu: quique por cima dela!
 

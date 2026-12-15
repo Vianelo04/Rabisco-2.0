@@ -34,11 +34,15 @@ docs/                  documentação
 
 `app/aplicacao.js` cria o `Engine`, carrega o Havok uma vez e troca entre o menu (`interface/menu/menu.js`) e a partida (`jogo/partida.js`). A partida monta a fase com `fases/construtor.js`, instala a mecânica do capítulo e roda o laço do jogo.
 
+O laço usa um passo por quadro limitado a 1/20 s (`PASSO_MAXIMO` em `nucleo/regras.js`). O mesmo passo vai para a física (`HavokPlugin(false)` com `setTimeStep` antes de cada quadro) e para o relógio da partida, então o tempo do ranking não muda com a taxa de quadros. Na pausa a física fica desligada (`scene.physicsEnabled = false`) e a espera depois de uma morte é contada no próprio laço, então nada anda enquanto a pausa está aberta.
+
 ## Capítulos
 
 `fases/capitulos.js` lista os capítulos em ordem. Cada capítulo tem `id`, `numero`, `titulo`, `historia` (linhas de texto), `mecanica` (id em `mecanicas/index.js`), `cor` e `fases`. `fases/index.js` achata tudo em `FASES`, copiando `capitulo` e `mecanica` para cada fase.
 
 ## Mecânicas
+
+Hoje são quatro, uma por capítulo: `caneta` (traço fixo), `elastica` (marca-texto que quica, `docs/capitulos/capitulo2.md`), `vento` (correntes de ar bloqueadas pelos traços, `docs/capitulos/capitulo3.md`) e `giz` (traço dinâmico que pesa e aperta botões, `docs/capitulos/capitulo4.md`).
 
 Uma mecânica é um objeto registrado em `mecanicas/index.js`:
 
