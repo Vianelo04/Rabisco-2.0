@@ -25,7 +25,7 @@ export const PINCEL_MARCA_TEXTO = {
   fisica: "estatico",
   custo: 1.5,
   espessura: 2.3,
-  emissao: 0.7,
+  emissao: 0.3,
   elastico: true,
 };
 
