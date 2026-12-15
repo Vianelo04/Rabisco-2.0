@@ -322,11 +322,24 @@ As mensagens de todos os códigos ficam em `packages/compartilhado/src/erros.js`
 
 ## Validação dos tempos
 
-O jogo roda no navegador, então a API não tem como provar que um tempo é verdadeiro. Ela recusa o que é impossível:
+O jogo roda no navegador e o código do cliente é aberto, então a API não tem como provar que um tempo foi jogado. O que ela garante hoje:
 
 1. **Hora de início no servidor.** O tempo enviado não pode passar do que passou de verdade desde `POST /partidas`, mais a tolerância (2 s por padrão, para cobrir a latência entre o jogo começar a contar e a requisição chegar).
-2. **Tempo mínimo por fase.** `tempoMinimoSegundos` no catálogo é a distância em linha reta entre `spawn` e `saida` dividida pela velocidade máxima do jogador (7 u/s), vezes 0,7, arredondado para baixo. Hoje: português 8 s, matemática 11 s, ciências 10 s, desenhos 11 s.
+2. **Piso de tempo por fase.** `tempoMinimoSegundos` no catálogo fica abaixo de dois limites: 90% da linha reta entre `spawn` e `saida` na velocidade máxima do jogador (7 u/s), e 75% do melhor tempo que o robô do júri fez jogando a fase (o vento e o marca-texto deixam andar mais rápido que 7 u/s). Hoje: Português 11 s, Matemática 15, Ciências 13, Desenhos 14, Educação Física 14, Música 15, Artes 15, Geografia 12, Física 14, Química 14, História 14, Inglês 15 e Última Página 15. Os testes `apps/web/test/catalogoDeFases.test.js` conferem os dois limites.
 3. **Uma conclusão por partida**, partidas expiram, e cada jogador tem no máximo 10 partidas abertas.
+
+O que ainda **não** é garantido: um script que espera o tempo certo e manda um tempo plausível, acima do piso, entra no ranking. A solução de verdade é o servidor reproduzir as entradas da partida (replay), registrada como issue Urgent; até lá o ranking não deve ser publicado para o público.
+
+### Moderação
+
+Enquanto não há replay, um tempo suspeito sai do ranking apagando o jogador. O script lê `CAMINHO_BANCO` (do ambiente ou do `.env` de `apps/api`):
+
+```bash
+npm run moderar -w @rabisco/api -- listar <apelido>
+npm run moderar -w @rabisco/api -- remover <id do jogador>
+```
+
+`listar` mostra id, país, data de criação e quantos recordes cada jogador com aquele apelido tem (o apelido não é único). `remover` apaga o jogador, as partidas e os recordes dele e mostra o que apagou. Rode com o servidor parado ou fora do horário de pico: o banco está em modo WAL e aceita a escrita, mas o ranking muda na hora.
 
 ## Modelo de dados
 
@@ -392,11 +405,12 @@ apps/api/
     config/ambiente.js    lerAmbiente(env) valida as variáveis; carregarArquivoDeAmbiente() lê o .env
     banco/                conexão SQLite e migrações
     repositorios/         SQL de jogadores, partidas e recordes
-    servicos/             regras de jogadores, partidas (validação de tempo) e ranking
+    servicos/             regras de jogadores, partidas (validação de tempo), ranking e moderação
     rotas/                rotas HTTP por assunto, todas sob /api/v1
     esquemas/             JSON Schema de entrada e saída de cada rota
     seguranca/            token (HMAC), autenticação Bearer e proteções (CORS, helmet, limites)
     plugins/erros.js      formato único de erro e 404
+  scripts/moderar.js      lista e remove jogadores do ranking (npm run moderar -w @rabisco/api)
   test/                   testes de integração (app.inject + banco em memória)
   Dockerfile, Dockerfile.dockerignore, .env.example
 ```
@@ -420,8 +434,9 @@ O relógio é injetável (`criarApp({ relogio })`), o que permite testar expira�
 ### Como acrescentar uma fase ao ranking
 
 1. Crie a fase no jogo com um `id` estável (o ranking depende dele).
-2. Acrescente uma linha em `FASES_OFICIAIS` (`packages/compartilhado/src/fases.js`) com `id`, `capitulo` e `tempoMinimoSegundos` igual a `calcularTempoMinimoSegundos(spawn, saida)` da fase.
-3. Rode `npm test`. O teste `apps/web/test/catalogoDeFases.test.js` confere que toda fase de `FASES` está no catálogo e vice-versa, que o capítulo bate e que o tempo mínimo não passa do calculado pelo `spawn`/`saida` atuais. Se alguém mudar o `spawn` ou a `saida` de uma fase e o tempo mínimo ficar alto demais, esse teste falha.
+2. Jogue a fase o mais rápido possível e anote o melhor tempo em `MELHORES_TEMPOS_DO_JURI` (`apps/web/test/catalogoDeFases.test.js`).
+3. Acrescente uma linha em `FASES_OFICIAIS` (`packages/compartilhado/src/fases.js`) com `id`, `capitulo` e `tempoMinimoSegundos` igual ao menor entre `calcularTempoMinimoSegundos(spawn, saida)` e 75% do melhor tempo, arredondado para baixo.
+4. Rode `npm test`. O teste `apps/web/test/catalogoDeFases.test.js` confere que toda fase de `FASES` está no catálogo e vice-versa, que o capítulo bate e que o tempo mínimo não passa dos dois limites. Se alguém mudar o `spawn` ou a `saida` de uma fase e o tempo mínimo ficar alto demais, esse teste falha.
 
 ## Cliente do front
 
