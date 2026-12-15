@@ -1,0 +1,11 @@
+{
+  "name": "@rabisco/compartilhado",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Catálogo de fases, dificuldades, países e validações usados pelo jogo e pela API do ranking.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js"
+  }
+}

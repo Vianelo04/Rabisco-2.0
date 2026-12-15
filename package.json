@@ -1,0 +1,35 @@
+{
+  "name": "rabisco",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Rabisco 2.0: o bonequinho do caderno foge da Borracha desenhando o próprio caminho.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @rabisco/web",
+    "build": "npm run build -w @rabisco/web",
+    "preview": "npm run preview -w @rabisco/web",
+    "dev:api": "npm run dev -w @rabisco/api",
+    "start:api": "npm run start -w @rabisco/api",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "formatar": "prettier --write .",
+    "verificar:comentarios": "node scripts/verificar-comentarios.mjs",
+    "verificar": "npm run lint && npm run verificar:comentarios && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "acorn": "^8.19.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
+  }
+}
