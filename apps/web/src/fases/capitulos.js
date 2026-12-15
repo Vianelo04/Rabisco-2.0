@@ -5,6 +5,9 @@ import { desenhos } from "./capitulo1/desenhos.js";
 import { educacaoFisica } from "./capitulo2/educacaoFisica.js";
 import { musica } from "./capitulo2/musica.js";
 import { artes } from "./capitulo2/artes.js";
+import { geografia } from "./capitulo3/geografia.js";
+import { fisica } from "./capitulo3/fisica.js";
+import { quimica } from "./capitulo3/quimica.js";
 
 export const CAPITULOS = [
   {
@@ -27,10 +30,23 @@ export const CAPITULOS = [
     mecanica: "elastica",
     cor: "#a3d900",
     historia: [
-      "Na contracapa, Rabisco escorregou para dentro da agenda do recreio.",
+      "Depois da última matéria, Rabisco escorregou para dentro da agenda do recreio.",
       "No estojo ele achou um marca-texto verde que deixa os traços elásticos.",
       "A Borracha não desistiu: quique por cima dela!",
     ],
     fases: [educacaoFisica, musica, artes],
+  },
+  {
+    id: "feira",
+    numero: 3,
+    titulo: "A Feira de Ciências",
+    mecanica: "vento",
+    cor: "#5bb5e8",
+    historia: [
+      "Quicando de página em página, Rabisco caiu no caderno da feira de ciências.",
+      "Ventiladores, secadores e cata-ventos sopram para todo lado.",
+      "Use o vento a seu favor e desenhe paredes para se proteger dele.",
+    ],
+    fases: [geografia, fisica, quimica],
   },
 ];
