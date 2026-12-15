@@ -9,6 +9,7 @@ import { geografia } from "./capitulo3/geografia.js";
 import { fisica } from "./capitulo3/fisica.js";
 import { quimica } from "./capitulo3/quimica.js";
 import { historia } from "./capitulo4/historia.js";
+import { ingles } from "./capitulo4/ingles.js";
 
 export const CAPITULOS = [
   {
@@ -61,6 +62,6 @@ export const CAPITULOS = [
       "No fundo do estojo ele achou um giz de cera pesado: o que ele desenha cai de verdade.",
       "Derrube pesos nos botões, abra os portões e prenda a Borracha de uma vez.",
     ],
-    fases: [historia],
+    fases: [historia, ingles],
   },
 ];
