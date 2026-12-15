@@ -164,7 +164,7 @@ export const historia = {
   ],
   frascos: [
     [19, 1.2],
-    [35.5, 1.2],
+    [37.2, 1.2],
     [76.5, 1.2],
   ],
   tachinhas: [
