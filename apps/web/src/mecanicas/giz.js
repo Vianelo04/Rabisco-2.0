@@ -265,7 +265,11 @@ export const giz = {
           checkpoint = estado.jogo.checkpoint;
           for (const e of fase.especiais) e.salvar?.();
         }
-        for (const tr of desenho.tracos) if (tr.pincel === PINCEL_GIZ) firmar(tr, dt);
+        for (const tr of [...desenho.tracos]) {
+          if (tr.pincel !== PINCEL_GIZ) continue;
+          if (tr.no.position.y + tr.pontos[0].y < fase.limiteQueda - 6) desenho.apagar(tr, true);
+          else firmar(tr, dt);
+        }
       },
       aoReviver() {
         for (const e of fase.especiais) e.restaurar?.();
