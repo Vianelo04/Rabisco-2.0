@@ -9,6 +9,8 @@ import {
   pesoDaMola,
   amplitudeDaMola,
   comprimentoDoTraco,
+  reforcoDoQuique,
+  JANELA_DO_QUIQUE_FORTE,
 } from "./quique.js";
 
 export const COR_MARCA_TEXTO = "#a3d900";
@@ -67,6 +69,7 @@ function deformar(traco, mola, amplitude) {
 export function criarControleElastico({ jogador, desenho, audio, efeitos, cor = COR_MARCA_TEXTO }) {
   let espera = 0;
   let embalo = 0;
+  let janelaForte = 0;
   const molas = new Map();
 
   function animarMolas(dt) {
@@ -106,6 +109,7 @@ export function criarControleElastico({ jogador, desenho, audio, efeitos, cor = 
     const forte = jogador.entrada.segurandoPulo;
     const { vx, vy } = velocidadeDoQuique(contato.nx, contato.ny, forte);
     jogador.impulsionar(vy, vx);
+    janelaForte = forte ? 0 : JANELA_DO_QUIQUE_FORTE;
     espera = ESPERA_ENTRE_QUIQUES;
     embalo = vx ?? 0;
     if (embalo) aplicarEmbalo(dt, embalo);
@@ -121,14 +125,27 @@ export function criarControleElastico({ jogador, desenho, audio, efeitos, cor = 
     });
   }
 
+  function reforcarSeApertou(dt) {
+    if (janelaForte <= 0) return;
+    janelaForte = Math.max(0, janelaForte - dt);
+    if (!jogador.entrada.segurandoPulo) return;
+    janelaForte = 0;
+    const vy = jogador.corpo.getLinearVelocity().y;
+    if (vy <= 0) return;
+    jogador.impulsionar(vy + reforcoDoQuique(), embalo || null);
+    somDeBoing(audio, true);
+  }
+
   return {
     atualizar(dt) {
       espera = Math.max(0, espera - dt);
       animarMolas(dt);
       if (jogador.morto) {
         embalo = 0;
+        janelaForte = 0;
         return;
       }
+      reforcarSeApertou(dt);
       const toque = espera <= 0 ? acharContato() : null;
       if (toque) {
         quicar(toque, dt);
@@ -144,6 +161,7 @@ export function criarControleElastico({ jogador, desenho, audio, efeitos, cor = 
     reiniciar() {
       espera = 0;
       embalo = 0;
+      janelaForte = 0;
       for (const [traco, mola] of molas) if (desenho.tracos.includes(traco)) deformar(traco, mola, 0);
       molas.clear();
     },

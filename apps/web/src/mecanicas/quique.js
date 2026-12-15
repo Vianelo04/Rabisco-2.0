@@ -91,6 +91,12 @@ export function velocidadeDoQuique(nx, ny, forte = false) {
   return { vx: velocidade * Math.tan(angulo), vy: velocidade, inclinacao: angulo };
 }
 
+export const JANELA_DO_QUIQUE_FORTE = 0.15;
+
+export function reforcoDoQuique() {
+  return velocidadeParaAltura(ALTURA_DO_QUIQUE_FORTE) - velocidadeParaAltura(ALTURA_DO_QUIQUE);
+}
+
 export function aproximar(atual, alvo, passo) {
   return atual < alvo ? Math.min(atual + passo, alvo) : Math.max(atual - passo, alvo);
 }

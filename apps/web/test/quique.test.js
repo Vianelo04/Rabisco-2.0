@@ -16,6 +16,9 @@ import {
   aproximar,
   pesoDaMola,
   amplitudeDaMola,
+  reforcoDoQuique,
+  JANELA_DO_QUIQUE_FORTE,
+  GRAVIDADE_DO_QUIQUE,
 } from "../src/mecanicas/quique.js";
 import { elastica, PINCEL_MARCA_TEXTO } from "../src/mecanicas/elastica.js";
 import { PINCEL_CANETA } from "../src/mecanicas/pinceis.js";
@@ -40,6 +43,16 @@ describe("altura e velocidade do quique", () => {
     const forte = velocidadeDoQuique(0, 1, true);
     expect(alturaDaVelocidade(normal.vy)).toBeCloseTo(ALTURA_DO_QUIQUE);
     expect(alturaDaVelocidade(forte.vy)).toBeCloseTo(ALTURA_DO_QUIQUE_FORTE);
+  });
+
+  it("apertar o pulo logo depois do quique ainda dá quase a altura do forte", () => {
+    const normal = velocidadeDoQuique(0, 1).vy;
+    expect(normal + reforcoDoQuique()).toBeCloseTo(velocidadeDoQuique(0, 1, true).vy);
+    const t = JANELA_DO_QUIQUE_FORTE;
+    const subiu = normal * t - (GRAVIDADE_DO_QUIQUE * t * t) / 2;
+    const altura = subiu + alturaDaVelocidade(normal - GRAVIDADE_DO_QUIQUE * t + reforcoDoQuique());
+    expect(altura).toBeGreaterThan(ALTURA_DO_QUIQUE_FORTE - 0.3);
+    expect(altura).toBeLessThanOrEqual(ALTURA_DO_QUIQUE_FORTE);
   });
 });
 
