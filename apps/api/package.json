@@ -10,7 +10,8 @@
   },
   "scripts": {
     "dev": "node --watch src/servidor.js",
-    "start": "node src/servidor.js"
+    "start": "node src/servidor.js",
+    "moderar": "node scripts/moderar.js"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
