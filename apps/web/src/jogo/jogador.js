@@ -17,12 +17,23 @@ const TEMPO_COYOTE = 0.1;
 const BUFFER_PULO = 0.13;
 const QUEDA_MAX = 22;
 const MEIA_ALTURA = 0.8;
+const RESPOSTA_VENTO = 8;
+const RESPOSTA_VENTO_VERTICAL = 16;
+const ARRASTO_VENTO = 10;
+const VENTO_PLENO = 4;
+const DECOLAGEM_VENTO = 5;
 
 const MASCARA_JOGADOR = 2;
 const MASCARA_CENARIO = 1;
 
 function aproximar(atual, alvo, passo) {
   return atual < alvo ? Math.min(atual + passo, alvo) : Math.max(atual - passo, alvo);
+}
+
+function soprarVertical(vy, ventoY, dt) {
+  if (!ventoY) return vy;
+  const arrasto = ARRASTO_VENTO * Math.min(1, Math.abs(ventoY) / VENTO_PLENO);
+  return vy + (ventoY - vy) * Math.min(1, arrasto * dt);
 }
 
 export class Jogador {
@@ -61,6 +72,8 @@ export class Jogador {
     this.corpoChao = null;
     this.plataformas = new Map();
     this.empurrao = new Vector3();
+    this.vento = new Vector3();
+    this._vento = new Vector3();
     this._impulso = null;
 
     this._montarVisual(sombras);
@@ -190,6 +203,10 @@ export class Jogador {
     if (plat) plat.velocidadeEm(pos, this._velPlataforma);
     else this._velPlataforma.set(0, 0, 0);
     this.noChao = tocouChao && v.y - this._velPlataforma.y < 2;
+    this._vento.x += (this.vento.x - this._vento.x) * Math.min(1, dt * RESPOSTA_VENTO);
+    this._vento.y += (this.vento.y - this._vento.y) * Math.min(1, dt * RESPOSTA_VENTO_VERTICAL);
+    this.vento.set(0, 0, 0);
+    if (this._vento.y > DECOLAGEM_VENTO) this.noChao = false;
     if (!this.noChao) this.corpoChao = null;
 
     if (this.noChao) {
@@ -224,9 +241,9 @@ export class Jogador {
     if (eixo !== 0) this.olhando = eixo;
 
     const atual = this.noChao ? this.vx : v.x;
-    this.vx = aproximar(atual, eixo * VELOCIDADE, (this.noChao ? ACEL_CHAO : ACEL_AR) * dt);
+    this.vx = aproximar(atual, eixo * VELOCIDADE + this._vento.x, (this.noChao ? ACEL_CHAO : ACEL_AR) * dt);
     this.vx += this.empurrao.x * dt;
-    if (!this.noChao) v.y += this.empurrao.y * dt;
+    if (!this.noChao) v.y = soprarVertical(v.y + this.empurrao.y * dt, this._vento.y, dt);
     this.empurrao.set(0, 0, 0);
 
     if (this.buffer > 0 && this.coyote > 0) {
@@ -312,6 +329,8 @@ export class Jogador {
     this.vx = 0;
     this._impulso = null;
     this.empurrao.set(0, 0, 0);
+    this.vento.set(0, 0, 0);
+    this._vento.set(0, 0, 0);
     this.squash = 1.4;
     this.raiz.setEnabled(true);
   }
