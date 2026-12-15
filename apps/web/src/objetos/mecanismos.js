@@ -1,4 +1,4 @@
-import { MeshBuilder, Color3, PhysicsAggregate, PhysicsShapeType } from "@babylonjs/core";
+import { MeshBuilder, Color3, PhysicsAggregate, PhysicsShapeType, Quaternion, Vector3 } from "@babylonjs/core";
 import { criarRabiscoSolido, materialCaneta, circulo } from "./rabiscoSolido.js";
 import { materialDeCanvas, desenharTexto, CORES } from "../cena/papel.js";
 import { capsulaDoJogador } from "./colisao.js";
@@ -31,7 +31,21 @@ function registrarPlataforma(ctx, corpo, estado) {
   });
 }
 
-function mover(estado, r, [x, y, rot = 0], dt) {
+const EIXO_Z = new Vector3(0, 0, 1);
+
+function saltarPara(r, x, y, rot) {
+  r.mover(x, y, rot);
+  const corpo = r.corpo;
+  if (!corpo) return;
+  r.no.position.set(x, y, 0);
+  Quaternion.RotationAxisToRef(EIXO_Z, rot, r.no.rotationQuaternion);
+  corpo.disablePreStep = false;
+  corpo.setLinearVelocity(Vector3.Zero());
+  corpo.setAngularVelocity(Vector3.Zero());
+  r.no.getScene().onAfterPhysicsObservable.addOnce(() => (corpo.disablePreStep = true));
+}
+
+function mover(estado, r, [x, y, rot = 0], dt, saltar = false) {
   if (dt > 0) {
     estado.vx = (x - estado.x) / dt;
     estado.vy = (y - estado.y) / dt;
@@ -40,7 +54,8 @@ function mover(estado, r, [x, y, rot = 0], dt) {
   estado.x = x;
   estado.y = y;
   estado.rot = rot;
-  r.mover(x, y, rot);
+  if (saltar) saltarPara(r, x, y, rot);
+  else r.mover(x, y, rot);
 }
 
 function contornar(malha, largura = 0.05) {
@@ -132,7 +147,7 @@ export function botao(
   let k = 0;
   let guardado = null;
 
-  const ajustar = () => r.mover(x, yCima - afunda * k, 0);
+  const ajustar = (saltar = false) => (saltar ? saltarPara(r, x, yCima - afunda * k, 0) : r.mover(x, yCima - afunda * k, 0));
 
   return {
     get pressionado() {
@@ -165,14 +180,14 @@ export function botao(
       Object.assign(estado, { pressionado: guardado.pressionado, travado: guardado.travado, semPeso: 0 });
       k = guardado.k;
       luz?.acender(estado.pressionado);
-      ajustar();
+      ajustar(true);
     },
     resetar() {
       Object.assign(estado, novoEstadoDoBotao());
       k = 0;
       guardado = null;
       luz?.acender(false);
-      ajustar();
+      ajustar(true);
     },
   };
 }
@@ -220,19 +235,19 @@ export function mecanismoLigado(scene, ctx, { botoes, todos = true, trava = fals
       k = guardado.k;
       travado = guardado.travado;
       andando = false;
-      mover(estado, r, caminho(k), 0);
+      mover(estado, r, caminho(k), 0, true);
     },
     resetar() {
       k = 0;
       travado = false;
       andando = false;
       guardado = null;
-      mover(estado, r, caminho(0), 0);
+      mover(estado, r, caminho(0), 0, true);
     },
   };
 }
 
-export function portao(scene, ctx, { x, y, altura = 3.2, largura = 0.9, botoes, todos, trava, vel = 7, cor = "#5b4636" }) {
+function barrasDoPortao(altura, largura) {
   const barras = [];
   const meio = largura / 2;
   for (let bx = -meio; bx <= meio + 0.001; bx += largura / 2) {
@@ -247,13 +262,18 @@ export function portao(scene, ctx, { x, y, altura = 3.2, largura = 0.9, botoes, 
       [meio, by],
     ]);
   }
+  return barras;
+}
+
+export function portao(scene, ctx, { x, y, altura = 3.2, largura = 0.9, botoes, todos, trava, vel = 7, cor = "#5b4636" }) {
+  const meio = largura / 2;
   return mecanismoLigado(scene, ctx, {
     botoes,
     todos,
     trava,
     vel: vel / altura,
     caminho: (k) => [x, y + altura * k, 0],
-    rabisco: { tracos: barras, cor, raio: 0.1, espessura: 0.36, nome: "portao" },
+    rabisco: { tracos: barrasDoPortao(altura, largura), cor, raio: 0.1, espessura: 0.36, nome: "portao" },
     vao: (k) => ({ x0: x - meio - 0.2, x1: x + meio + 0.2, y0: y, y1: y + altura * k + 0.1 }),
   });
 }
@@ -404,9 +424,9 @@ export function balanca(
   let andando = false;
   let guardado = null;
 
-  function posicionar(dt) {
-    mover(estadoA, pratoA, [a.x, a.topo + curso * s - MEIA_ESPESSURA, 0], dt);
-    mover(estadoB, cestoB, [b.x, b.topo - curso * s - MEIA_ESPESSURA, 0], dt);
+  function posicionar(dt, saltar = false) {
+    mover(estadoA, pratoA, [a.x, a.topo + curso * s - MEIA_ESPESSURA, 0], dt, saltar);
+    mover(estadoB, cestoB, [b.x, b.topo - curso * s - MEIA_ESPESSURA, 0], dt, saltar);
     alcas[0].mover(a.x, estadoA.y);
     alcas[1].mover(b.x, estadoB.y);
     [estadoA.y + 1.6, estadoB.y + 1.6].forEach((topoDaAlca, i) => {
@@ -434,8 +454,13 @@ export function balanca(
       const pesoA = pesoDoPrato(corpos, pratoA, a.x, larguraA, estadoA.y + MEIA_ESPESSURA, jogador);
       const pesoB = pesoDoPrato(corpos, cestoB, b.x, larguraB, estadoB.y + MEIA_ESPESSURA, jogador);
       this.pesos = [pesoA, pesoB];
+      const capsula = jogador.morto ? null : capsulaDoJogador(jogador.posicao);
+      const livreAbaixo = (xc, larg, y) => vaoLivre(capsula, [], { x0: xc - larg / 2, x1: xc + larg / 2, y0: y - 0.65, y1: y - 0.1 });
+      let alvo = alvoDaBalanca(pesoA, pesoB, tara);
+      if (alvo > s && !livreAbaixo(b.x, larguraB, estadoB.y)) alvo = s;
+      if (alvo < s && !livreAbaixo(a.x, larguraA, estadoA.y)) alvo = s;
       const antes = s;
-      s = avancarAbertura(s, alvoDaBalanca(pesoA, pesoB, tara), vel / curso, dt);
+      s = avancarAbertura(s, alvo, vel / curso, dt);
       const mexendo = s !== antes;
       if (mexendo && !andando) som.roncar();
       if (!mexendo && andando) som.bater();
@@ -449,13 +474,155 @@ export function balanca(
       if (guardado == null) return;
       s = guardado;
       andando = false;
-      posicionar(0);
+      posicionar(0, true);
     },
     resetar() {
       s = inicio;
       andando = false;
       guardado = null;
-      posicionar(0);
+      posicionar(0, true);
+    },
+  };
+}
+
+export function portaoDeContrapeso(
+  scene,
+  ctx,
+  {
+    x,
+    y,
+    altura = 3.2,
+    largura = 0.9,
+    cesto: { x: xc, topo, largura: larguraC = 3.4 },
+    polia,
+    tara = 1.2,
+    subida = 2.4,
+    descida = 6,
+    cor = "#5b4636",
+    corCesto = "#2a6f97",
+  }
+) {
+  const meio = largura / 2;
+  const grade = criarRabiscoSolido(scene, ctx, {
+    tracos: barrasDoPortao(altura, largura),
+    cor,
+    raio: 0.1,
+    espessura: 0.36,
+    movel: true,
+    posicao: [x, y],
+    nome: "portaoDeContrapeso",
+  });
+  const cesto = criarRabiscoSolido(scene, ctx, {
+    tracos: [
+      [
+        [-larguraC / 2, 0.9],
+        [-larguraC / 2, 0],
+        [larguraC / 2, 0],
+        [larguraC / 2, 0.9],
+      ],
+    ],
+    cor: corCesto,
+    raio: 0.13,
+    movel: true,
+    posicao: [xc, topo - MEIA_ESPESSURA],
+    nome: "cestoDeContrapeso",
+  });
+  const alca = criarRabiscoSolido(scene, ctx, {
+    tracos: [
+      [
+        [-larguraC / 2, 0],
+        [0, 1.6],
+        [larguraC / 2, 0],
+      ],
+    ],
+    cor: "#6b4f3a",
+    raio: 0.05,
+    solido: false,
+    posicao: [xc, topo - MEIA_ESPESSURA],
+    nome: "alca",
+  });
+  const xPolia = x - meio - 1.1;
+  criarRabiscoSolido(scene, ctx, {
+    tracos: [
+      circulo(xc, polia, 0.55, 0.55, 16),
+      circulo(xPolia, polia, 0.55, 0.55, 16),
+      [
+        [xc, polia + 0.55],
+        [xPolia, polia + 0.55],
+        [x - meio, polia + 0.55],
+      ],
+      [
+        [xc - 0.8, polia + 1.3],
+        [x - meio, polia + 1.3],
+      ],
+    ],
+    cor: "#6b4f3a",
+    raio: 0.09,
+    solido: false,
+    nome: "poliaDoContrapeso",
+  });
+  const corda = MeshBuilder.CreateCylinder("corda", { height: 1, diameter: 0.07, tessellation: 6 }, scene);
+  corda.material = materialCaneta(scene, "#6b4f3a", 0.3);
+  corda.position.set(xc, polia, 0.05);
+  if (ctx.raiz) corda.parent = ctx.raiz;
+
+  const estadoG = { x, y, rot: 0, vx: 0, vy: 0, w: 0 };
+  const estadoC = { x: xc, y: topo - MEIA_ESPESSURA, rot: 0, vx: 0, vy: 0, w: 0 };
+  registrarPlataforma(ctx, grade.corpo, estadoG);
+  registrarPlataforma(ctx, cesto.corpo, estadoC);
+  const som = sons(ctx.audio);
+  let s = 0;
+  let andando = false;
+  let guardado = null;
+
+  function posicionar(dt, saltar = false) {
+    mover(estadoG, grade, [x, y + altura * s, 0], dt, saltar);
+    mover(estadoC, cesto, [xc, topo - altura * s - MEIA_ESPESSURA, 0], dt, saltar);
+    alca.mover(xc, estadoC.y);
+    const comprimento = Math.max(0.1, polia - (estadoC.y + 1.6));
+    corda.scaling.y = comprimento;
+    corda.position.y = estadoC.y + 1.6 + comprimento / 2;
+  }
+  posicionar(0);
+
+  return {
+    grade,
+    cesto,
+    get abertura() {
+      return s;
+    },
+    atualizar(dt, { jogador, desenho }) {
+      const corpos = corposPesados(scene, desenho);
+      let peso = pesoNaZona(corpos, zonaSobre(xc - larguraC / 2, xc + larguraC / 2, estadoC.y + MEIA_ESPESSURA, 0.6));
+      if (!jogador.morto && jogador.corpoChao === cesto.corpo) peso += MASSA_JOGADOR;
+      this.peso = peso;
+      const capsula = jogador.morto ? null : capsulaDoJogador(jogador.posicao);
+      let alvo = alvoDaBalanca(tara, peso);
+      const fundo = estadoC.y - 0.15;
+      if (alvo > s && !vaoLivre(capsula, [], { x0: xc - larguraC / 2, x1: xc + larguraC / 2, y0: fundo - 0.5, y1: fundo })) alvo = s;
+      const obstruido = alvo < s && !vaoLivre(capsula, corpos, { x0: x - meio - 0.2, x1: x + meio + 0.2, y0: y, y1: y + altura * s + 0.1 });
+      const antes = s;
+      s = avancarAbertura(s, alvo, (alvo > s ? subida : descida) / altura, dt, obstruido);
+      const mexendo = s !== antes;
+      if (mexendo && !andando) som.roncar();
+      if (!mexendo && andando) som.bater();
+      andando = mexendo;
+      posicionar(mexendo ? dt : 0);
+    },
+    salvar() {
+      guardado = s;
+    },
+    restaurar() {
+      if (guardado == null) return;
+      s = guardado;
+      andando = false;
+      posicionar(0, true);
+    },
+    resetar() {
+      s = 0;
+      andando = false;
+      guardado = null;
+      posicionar(0, true);
     },
   };
 }
