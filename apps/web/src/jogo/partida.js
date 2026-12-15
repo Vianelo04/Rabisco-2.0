@@ -14,7 +14,7 @@ import { virarPagina } from "../cena/viragem.js";
 import { construirFase } from "../fases/construtor.js";
 import { obterMecanica } from "../mecanicas/index.js";
 import { tintaDaFase } from "../nucleo/dificuldades.js";
-import { VIDAS, GRAVIDADE, PASSO_FISICA } from "../nucleo/regras.js";
+import { VIDAS, GRAVIDADE, PASSO_MAXIMO } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
 import { formatarTempoPreciso } from "../nucleo/tempo.js";
 import { CAPITULOS, FASES, capituloDaFase } from "../fases/index.js";
@@ -29,7 +29,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   entrada.limparAtalhos();
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
-  scene.enablePhysics(new Vector3(0, GRAVIDADE, 0), new HavokPlugin(true, havok));
+  scene.enablePhysics(new Vector3(0, GRAVIDADE, 0), new HavokPlugin(false, havok));
   const fisica = scene.getPhysicsEngine();
 
   const brilho = new GlowLayer("brilho", scene, leve ? { blurKernelSize: 32, mainTextureRatio: 0.35 } : { blurKernelSize: 48 });
@@ -103,10 +103,16 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   let esperaDaMorte = null;
 
   function depoisDaMorte(acao, ms) {
-    esperaDaMorte = setTimeout(() => {
-      esperaDaMorte = null;
-      if (!scene.isDisposed) acao();
-    }, ms);
+    esperaDaMorte = { restante: ms / 1000, acao };
+  }
+
+  function avancarEsperaDaMorte(dt) {
+    if (!esperaDaMorte) return;
+    esperaDaMorte.restante -= dt;
+    if (esperaDaMorte.restante > 0) return;
+    const { acao } = esperaDaMorte;
+    esperaDaMorte = null;
+    acao();
   }
 
   function perderVida() {
@@ -253,7 +259,6 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   }
 
   function recomecar() {
-    clearTimeout(esperaDaMorte);
     esperaDaMorte = null;
     entrada.consumirPulo();
     desenho.limpar();
@@ -274,14 +279,13 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
       progresso: 0,
       checkpoint: fase.spawn.clone(),
       tintaNoCheckpoint: tinta.inicial,
-      tracosNoCheckpoint: [],
+        tracosNoCheckpoint: [],
     });
     jogador.travado = false;
     jogador.reviver(jogo.checkpoint);
     controleMecanica.aoRecomecar?.();
     borracha.resetar(jogo.checkpoint, dif.esperaBorracha);
     cam.seguir(jogo.checkpoint, 1, 0, true);
-    fisica.setTimeStep(PASSO_FISICA);
     hud.mostrar("jogo");
     hud.aviso(nome, 2.2);
     comecarTentativa();
@@ -291,7 +295,6 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     if (jogo.estado === "fim") return;
     jogo.estado = sim ? "pausado" : "jogando";
     entrada.consumirPulo();
-    fisica.setTimeStep(sim ? 0 : PASSO_FISICA);
     audio.borracha(0);
     audio.riscar(false);
     desenho.cancelar();
@@ -349,11 +352,19 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   const larguraFase = fase.saida.posicao.x - fase.spawn.x;
   const estadoEspeciais = { jogador, desenho, borracha, perderVida, audio, efeitos, fisica, jogo, hud };
 
+  const passoDoQuadro = () => Math.min(engine.getDeltaTime() / 1000, PASSO_MAXIMO);
+
+  scene.onBeforeAnimationsObservable.add(() => {
+    scene.physicsEnabled = jogo.estado !== "pausado";
+    fisica.setTimeStep(passoDoQuadro());
+  });
+
   scene.onBeforeRenderObservable.add(() => {
-    const dt = Math.min(engine.getDeltaTime() / 1000, 1 / 20);
+    const dt = passoDoQuadro();
     if (tela?.bloqueada && jogo.estado === "jogando") pausar(true);
     toque.mostrar(entrada.toque && jogo.estado === "jogando");
     if (jogo.estado === "pausado") return;
+    avancarEsperaDaMorte(dt);
     relogio += dt;
     fase.animar(relogio);
 
