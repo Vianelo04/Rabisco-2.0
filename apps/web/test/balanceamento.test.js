@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { FASES } from "../src/fases/index.js";
 import { DIFICULDADES, tintaDaFase, trechosDaFase } from "../src/nucleo/dificuldades.js";
-import { custoDoTrecho, simularOrcamento } from "../src/nucleo/orcamentoTinta.js";
+import {
+  custoDoTrecho,
+  simularOrcamento,
+  tintaPrevistaNosCheckpoints,
+  pisoDoCheckpoint,
+  tintaAoReviver,
+  simularRetorno,
+} from "../src/nucleo/orcamentoTinta.js";
 
 const FAIXA_DIFICIL = { min: 0.1, max: 0.25 };
 const CUSTO_MINIMO_PARA_FAIXA = 40;
@@ -92,5 +99,32 @@ describe.each(FASES.map((def) => [def.id, def]))("fase %s", (_id, def) => {
     const [facil, medio, dificil] = ORDEM.map((id) => simular(def, DIFICULDADES[id]).sim.oferta);
     expect(facil).toBeGreaterThanOrEqual(medio);
     expect(medio).toBeGreaterThanOrEqual(dificil);
+  });
+});
+
+describe.each(FASES.map((def) => [def.id, def]))("reviver no checkpoint da fase %s", (_id, def) => {
+  it.each(ORDEM)("no %s devolve ao menos a tinta prevista, mesmo chegando com 5 a menos", (difId) => {
+    const dif = DIFICULDADES[difId];
+    const fase = { trechos: trechosDaFase(def), frascos: def.frascos, checkpoints: def.checkpoints ?? [] };
+    const orcamento = tintaDaFase(def, dif);
+    const previstas = tintaPrevistaNosCheckpoints(fase, orcamento, dif.tinta);
+    for (const [x] of fase.checkpoints) {
+      const piso = pisoDoCheckpoint(previstas, x);
+      const tinta = tintaAoReviver({ guardada: Math.max(0, piso - 5), piso, maximo: orcamento.max });
+      expect(tinta).toBe(Math.min(orcamento.max, piso));
+      expect(simularRetorno(fase, orcamento, dif.tinta, x, tinta).falhas).toEqual([]);
+    }
+  });
+
+  it("mantém a tinta de quem chega ao checkpoint com mais que o previsto", () => {
+    const dif = DIFICULDADES.dificil;
+    const fase = { trechos: trechosDaFase(def), frascos: def.frascos, checkpoints: def.checkpoints ?? [] };
+    const orcamento = tintaDaFase(def, dif);
+    const previstas = tintaPrevistaNosCheckpoints(fase, orcamento, dif.tinta);
+    for (const [x] of fase.checkpoints) {
+      const piso = pisoDoCheckpoint(previstas, x);
+      const guardada = Math.min(orcamento.max, piso + 3);
+      expect(tintaAoReviver({ guardada, piso, maximo: orcamento.max })).toBe(guardada);
+    }
   });
 });

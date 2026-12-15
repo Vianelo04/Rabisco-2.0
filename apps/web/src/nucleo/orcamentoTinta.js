@@ -85,3 +85,23 @@ export function simularOrcamento(fase, orcamento, perfil) {
     necessidade: orcamento.necessidade,
   };
 }
+
+export function tintaPrevistaNosCheckpoints(fase, orcamento, perfil) {
+  return simularOrcamento(fase, orcamento, perfil).retornos.map(({ x, tinta }) => ({ x, tinta }));
+}
+
+export function pisoDoCheckpoint(previstas, x) {
+  let maisPerto = null;
+  for (const p of previstas) if (!maisPerto || Math.abs(p.x - x) < Math.abs(maisPerto.x - x)) maisPerto = p;
+  return maisPerto?.tinta ?? 0;
+}
+
+export function tintaAoReviver({ guardada, piso, maximo }) {
+  return Math.min(maximo, Math.max(guardada, piso));
+}
+
+export function simularRetorno(fase, orcamento, perfil, xDoCheckpoint, tinta) {
+  const eventos = montarEventos(fase, orcamento, perfil);
+  const indice = eventos.findIndex((e) => e.tipo === "checkpoint" && e.x === xDoCheckpoint);
+  return percorrer(eventos, indice + 1, tinta, orcamento, perfil, `checkpoint ${xDoCheckpoint}`);
+}

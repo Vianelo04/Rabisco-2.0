@@ -156,11 +156,11 @@ Estes trechos têm solução sem desenho e foram conferidos contra a Borracha do
 ## Testes
 
 - `apps/web/test/orcamentoTinta.test.js`: o módulo com casos pequenos (grupos por frasco, frascos fora de ordem, empate de x, reserva, barra cheia, corte no máximo, falha quando o frasco vem depois do trecho, retorno ao checkpoint).
-- `apps/web/test/balanceamento.test.js`: para cada fase de `FASES` e cada dificuldade, a simulação não acusa falta de tinta (na ida e voltando de cada checkpoint); no Difícil a oferta não passa da soma das necessidades e fica entre 10% e 25% acima do exato quando a fase pede pelo menos 10 unidades de traço; e a tinta não aumenta do Fácil para o Difícil. As fases importam o Babylon, mas o import roda no Node sem problema (os módulos só criam malhas quando `especiais(scene, ctx)` é chamado), então os testes usam `FASES` direto.
+- `apps/web/test/balanceamento.test.js`: para cada fase de `FASES` e cada dificuldade, a simulação não acusa falta de tinta (na ida e voltando de cada checkpoint, inclusive chegando ao checkpoint com 5 de tinta a menos que o previsto); no Difícil a oferta não passa da soma das necessidades e fica entre 10% e 25% acima do exato quando a fase pede pelo menos 10 unidades de traço; e a tinta não aumenta do Fácil para o Difícil. As fases importam o Babylon, mas o import roda no Node sem problema (os módulos só criam malhas quando `especiais(scene, ctx)` é chamado), então os testes usam `FASES` direto.
 
 ## Limitações conhecidas
 
-- O checkpoint salva a tinta do momento. Quem desperdiçou tinta antes dele (por exemplo, traços apagados pela Borracha, que não devolvem tinta) pode ficar preso até perder as vidas e recomeçar a fase. Uma saída seria a partida restaurar `max(tinta salva, piso do trecho seguinte)`; o módulo já tem os dados para calcular esse piso.
+- O checkpoint salva a tinta do momento, e ao reviver a partida devolve `min(máximo, max(tinta salva, tinta prevista naquele checkpoint))` (`tintaAoReviver` e `tintaPrevistaNosCheckpoints`). Quem desperdiçou tinta antes dele (por exemplo, traços apagados pela Borracha, que não devolvem tinta) volta com pelo menos o que o orçamento previa ali, então nunca fica preso sem tinta para o trecho seguinte; quem economizou mantém a sobra.
 - As plataformas móveis não reiniciam ao reviver. A janela do carrinho de Desenhos depois de uma morte é sorte.
 - Os elétrons de Ciências no Difícil dependem de chegar na hora certa (ver acima).
 - O modelo supõe que o jogador passa pelos frascos em ordem de x e que todo frasco com tinta obrigatória está no caminho. Isso vale para as quatro fases de hoje.

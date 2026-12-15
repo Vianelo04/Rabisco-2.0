@@ -13,7 +13,8 @@ import { criarIluminacao } from "../cena/luz.js";
 import { virarPagina } from "../cena/viragem.js";
 import { construirFase } from "../fases/construtor.js";
 import { obterMecanica } from "../mecanicas/index.js";
-import { tintaDaFase } from "../nucleo/dificuldades.js";
+import { tintaDaFase, trechosDaFase } from "../nucleo/dificuldades.js";
+import { tintaPrevistaNosCheckpoints, pisoDoCheckpoint, tintaAoReviver } from "../nucleo/orcamentoTinta.js";
 import { VIDAS, GRAVIDADE, PASSO_MAXIMO } from "../nucleo/regras.js";
 import { progresso } from "../nucleo/progresso.js";
 import { formatarTempoPreciso } from "../nucleo/tempo.js";
@@ -46,6 +47,11 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   const plataformas = new Map();
   const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas });
   const tinta = tintaDaFase(def, dif);
+  const tintaPrevista = tintaPrevistaNosCheckpoints(
+    { trechos: trechosDaFase(def), frascos: def.frascos ?? [], checkpoints: def.checkpoints ?? [] },
+    tinta,
+    dif.tinta
+  );
   const vidasMax = dif.vidas ?? VIDAS;
   fase.frascos.forEach((f, i) => (f.quantidade = tinta.frascos[i]));
 
@@ -59,6 +65,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     progresso: 0,
     checkpoint: fase.spawn.clone(),
     tintaNoCheckpoint: tinta.inicial,
+    pisoNoCheckpoint: tinta.inicial,
     tracosNoCheckpoint: [],
   };
 
@@ -85,12 +92,13 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
 
   function salvarCheckpoint() {
     jogo.tintaNoCheckpoint = jogo.tinta;
+    jogo.pisoNoCheckpoint = pisoDoCheckpoint(tintaPrevista, jogo.checkpoint.x);
     jogo.tracosNoCheckpoint = desenho.retrato();
     fase.frascos.forEach((f) => (f.garantido = f.coletado));
   }
 
   function voltarAoCheckpoint() {
-    jogo.tinta = jogo.tintaNoCheckpoint;
+    jogo.tinta = tintaAoReviver({ guardada: jogo.tintaNoCheckpoint, piso: jogo.pisoNoCheckpoint, maximo: jogo.tintaMax });
     for (const f of fase.frascos) {
       if (f.coletado && !f.garantido) {
         f.coletado = false;
@@ -279,7 +287,8 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
       progresso: 0,
       checkpoint: fase.spawn.clone(),
       tintaNoCheckpoint: tinta.inicial,
-        tracosNoCheckpoint: [],
+      pisoNoCheckpoint: tinta.inicial,
+      tracosNoCheckpoint: [],
     });
     jogador.travado = false;
     jogador.reviver(jogo.checkpoint);
