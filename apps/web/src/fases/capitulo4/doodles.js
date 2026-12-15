@@ -204,10 +204,23 @@ const DESENHOS = {
     c.stroke();
     c.globalAlpha = 0.9;
     c.font = `${Math.round(a * 0.22)}px ${FONTE}`;
+    const cabe = Math.min(1, (l * 0.74) / c.measureText(texto).width);
+    c.font = `${Math.round(a * 0.22 * cabe)}px ${FONTE}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillStyle = "#2b2b2b";
     c.fillText(texto, l * 0.5, a * 0.43);
+  },
+  letra(c, l, a, { texto = "A", cor = "#2a9d8f" }) {
+    c.font = `${Math.round(a * 0.8)}px ${FONTE}`;
+    const cabe = Math.min(1, (l * 0.9) / c.measureText(texto).width);
+    c.font = `${Math.round(a * 0.8 * cabe)}px ${FONTE}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    giz(c, cor, 7, 0.35);
+    for (let k = 0; k < 3; k++) c.fillText(texto, l * 0.5 + (k - 1) * 3, a * 0.54 + (k - 1) * 2);
+    giz(c, cor, 7, 0.85);
+    c.strokeText(texto, l * 0.5, a * 0.54);
   },
   livro(c, l, a) {
     hachura(c, l * 0.12, a * 0.3, l * 0.88, a * 0.72, "#3a7bd5");
