@@ -64,12 +64,12 @@ describe("validarPais", () => {
 
 describe("validarTempo", () => {
   it("aceita tempos a partir do mínimo da fase", () => {
-    expect(validarTempo("portugues", 8000)).toEqual({ valido: true, valor: 8000 });
+    expect(validarTempo("portugues", 11000)).toEqual({ valido: true, valor: 11000 });
     expect(validarTempo("portugues", 95_432)).toEqual({ valido: true, valor: 95_432 });
   });
 
   it("recusa tempos impossíveis", () => {
-    expect(validarTempo("portugues", 7999)).toEqual({ valido: false, erro: "tempo_abaixo_do_minimo" });
+    expect(validarTempo("portugues", 10999)).toEqual({ valido: false, erro: "tempo_abaixo_do_minimo" });
     expect(validarTempo("portugues", TEMPO_MAXIMO_MS + 1)).toEqual({ valido: false, erro: "tempo_acima_do_maximo" });
   });
 

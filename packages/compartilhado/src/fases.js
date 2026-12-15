@@ -1,5 +1,5 @@
 export const VELOCIDADE_MAXIMA_JOGADOR = 7;
-export const FATOR_TEMPO_MINIMO = 0.7;
+export const FATOR_TEMPO_MINIMO = 0.9;
 
 export function calcularTempoMinimoSegundos(spawn, saida) {
   const distancia = Math.hypot(saida[0] - spawn[0], saida[1] - spawn[1]);
@@ -8,19 +8,19 @@ export function calcularTempoMinimoSegundos(spawn, saida) {
 
 export const FASES_OFICIAIS = Object.freeze(
   [
-    { id: "portugues", capitulo: "materias", tempoMinimoSegundos: 8 },
-    { id: "matematica", capitulo: "materias", tempoMinimoSegundos: 11 },
-    { id: "ciencias", capitulo: "materias", tempoMinimoSegundos: 10 },
-    { id: "desenhos", capitulo: "materias", tempoMinimoSegundos: 11 },
-    { id: "educacao-fisica", capitulo: "recreio", tempoMinimoSegundos: 11 },
-    { id: "musica", capitulo: "recreio", tempoMinimoSegundos: 12 },
-    { id: "artes", capitulo: "recreio", tempoMinimoSegundos: 13 },
-    { id: "geografia", capitulo: "feira", tempoMinimoSegundos: 10 },
-    { id: "fisica", capitulo: "feira", tempoMinimoSegundos: 11 },
-    { id: "quimica", capitulo: "feira", tempoMinimoSegundos: 11 },
-    { id: "historia", capitulo: "contracapa", tempoMinimoSegundos: 11 },
-    { id: "ingles", capitulo: "contracapa", tempoMinimoSegundos: 12 },
-    { id: "ultima-pagina", capitulo: "contracapa", tempoMinimoSegundos: 11 },
+    { id: "portugues", capitulo: "materias", tempoMinimoSegundos: 11 },
+    { id: "matematica", capitulo: "materias", tempoMinimoSegundos: 15 },
+    { id: "ciencias", capitulo: "materias", tempoMinimoSegundos: 13 },
+    { id: "desenhos", capitulo: "materias", tempoMinimoSegundos: 14 },
+    { id: "educacao-fisica", capitulo: "recreio", tempoMinimoSegundos: 14 },
+    { id: "musica", capitulo: "recreio", tempoMinimoSegundos: 15 },
+    { id: "artes", capitulo: "recreio", tempoMinimoSegundos: 15 },
+    { id: "geografia", capitulo: "feira", tempoMinimoSegundos: 12 },
+    { id: "fisica", capitulo: "feira", tempoMinimoSegundos: 14 },
+    { id: "quimica", capitulo: "feira", tempoMinimoSegundos: 14 },
+    { id: "historia", capitulo: "contracapa", tempoMinimoSegundos: 14 },
+    { id: "ingles", capitulo: "contracapa", tempoMinimoSegundos: 15 },
+    { id: "ultima-pagina", capitulo: "contracapa", tempoMinimoSegundos: 15 },
   ].map((fase) => Object.freeze(fase))
 );
 

@@ -28,14 +28,14 @@ describe("catálogo de fases", () => {
 
   it("traz as fases do capítulo de matérias", () => {
     expect(IDS_DAS_FASES).toEqual(expect.arrayContaining(["portugues", "matematica", "ciencias", "desenhos"]));
-    expect(faseOficial("portugues")).toEqual({ id: "portugues", capitulo: "materias", tempoMinimoSegundos: 8 });
+    expect(faseOficial("portugues")).toEqual({ id: "portugues", capitulo: "materias", tempoMinimoSegundos: 11 });
   });
 
   it("encontra fases pelo id", () => {
     expect(ehFaseOficial("ciencias")).toBe(true);
     expect(ehFaseOficial("inexistente")).toBe(false);
     expect(faseOficial("inexistente")).toBeNull();
-    expect(tempoMinimoMs("matematica")).toBe(11000);
+    expect(tempoMinimoMs("matematica")).toBe(15000);
     expect(tempoMinimoMs("inexistente")).toBeNull();
   });
 
@@ -45,8 +45,8 @@ describe("catálogo de fases", () => {
   });
 
   it("calcula o tempo mínimo pela distância na velocidade máxima com folga", () => {
-    expect(calcularTempoMinimoSegundos([-5, 0], [81, 3])).toBe(8);
-    expect(calcularTempoMinimoSegundos([-5, 0], [113, 5.5])).toBe(11);
+    expect(calcularTempoMinimoSegundos([-5, 0], [81, 3])).toBe(11);
+    expect(calcularTempoMinimoSegundos([-5, 0], [113, 5.5])).toBe(15);
     expect(calcularTempoMinimoSegundos([0, 0], [0, 0])).toBe(0);
   });
 });
