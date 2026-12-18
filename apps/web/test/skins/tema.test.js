@@ -19,6 +19,7 @@ import { TEMA_PADRAO, skinPorId } from "../../src/skins/catalogo.js";
 const WASM = new URL("../../../../node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.url);
 const ESTRELAS = skinPorId("estrelas").visual;
 const FERIAS = skinPorId("caderno-de-ferias").visual;
+const JURASSICO = skinPorId("caderno-jurassico").visual;
 
 function contextoGravado() {
   const registro = { fill: [], stroke: [], alfa: [], salvos: 0 };
@@ -132,6 +133,15 @@ describe("carimbos do papel", () => {
     const folha = desenhar(desenharPautado, 1024, FERIAS);
     expect(folha.fill).toContain(FERIAS.margem);
     expect(folha.stroke).toEqual([FERIAS.margem, FERIAS.pauta]);
+  });
+
+  it("o Caderno Jurássico tem pegadas claras na mesa e folhas na cor da margem", () => {
+    const rasgo = desenhar(desenharRasgo, 512, 900, JURASSICO);
+    expect(rasgo.fill.slice(0, 3)).toEqual(["#ffffff", JURASSICO.mesa.rasgo, "rgba(255,255,255,0.22)"]);
+    expect(rasgo.stroke).toEqual([]);
+    const folha = desenhar(desenharPautado, 1024, JURASSICO);
+    expect(folha.fill).toContain(JURASSICO.margem);
+    expect(folha.stroke).toEqual([JURASSICO.margem, JURASSICO.pauta]);
   });
 });
 

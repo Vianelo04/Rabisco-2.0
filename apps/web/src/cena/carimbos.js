@@ -20,14 +20,14 @@ export function onda(raio) {
 
 export function pegada(tamanho) {
   return (ctx, x, y, giro) => {
+    const [calcanharX, calcanharY] = girar(x, y, 0, tamanho * 0.45, giro);
     ctx.beginPath();
-    const [cx, cy] = girar(x, y, 0, tamanho * 0.5, giro);
-    ctx.arc(cx, cy, tamanho * 0.55, 0, Math.PI * 2);
+    ctx.ellipse(calcanharX, calcanharY, tamanho * 0.3, tamanho * 0.26, giro, 0, Math.PI * 2);
     ctx.fill();
-    for (const dx of [-0.6, 0, 0.6]) {
-      const [dedoX, dedoY] = girar(x, y, dx * tamanho, -tamanho * (dx === 0 ? 0.75 : 0.5), giro);
+    for (const abertura of [-0.55, 0, 0.55]) {
+      const [dedoX, dedoY] = girar(x, y, Math.sin(abertura) * tamanho * 0.5, tamanho * 0.32 - Math.cos(abertura) * tamanho * 0.5, giro);
       ctx.beginPath();
-      ctx.ellipse(dedoX, dedoY, tamanho * 0.18, tamanho * 0.38, giro + dx * 0.6, 0, Math.PI * 2);
+      ctx.ellipse(dedoX, dedoY, tamanho * 0.14, tamanho * 0.46, giro + abertura, 0, Math.PI * 2);
       ctx.fill();
     }
   };

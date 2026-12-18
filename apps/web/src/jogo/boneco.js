@@ -26,6 +26,10 @@ function malhaDoAcessorio(acessorio, nome, scene) {
   if (acessorio.forma === "caixa") return MeshBuilder.CreateBox(nome, { width: m.largura, height: m.altura, depth: m.profundidade }, scene);
   if (acessorio.forma === "cilindro")
     return MeshBuilder.CreateCylinder(nome, { diameter: m.diametro, height: m.altura, tessellation: 12 }, scene);
+  if (acessorio.forma === "cone")
+    return MeshBuilder.CreateCylinder(nome, { diameterTop: 0, diameterBottom: m.diametro, height: m.altura, tessellation: 12 }, scene);
+  if (acessorio.forma === "capsula")
+    return MeshBuilder.CreateCapsule(nome, { radius: m.diametro / 2, height: m.altura, tessellation: 12, subdivisions: 2 }, scene);
   return MeshBuilder.CreateTorus(nome, { diameter: m.diametro, thickness: m.espessura, tessellation: 24 }, scene);
 }
 

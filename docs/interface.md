@@ -43,7 +43,7 @@ A navegação do menu funciona com mouse, toque e teclado (setas, Tab, Enter, ES
 - `interface/textosDoRanking.js`: textos de posição, bandeira, listas do ranking e resumo do fim de fase.
 - `interface/texto.js`: quebra de linhas e tamanho da pauta das páginas de história.
 - `interface/creditos.js`: conteúdo dos créditos.
-- `interface/textosDasSkins.js`: abas, cartões e estados (equipada, sua, bloqueada) da folha de skins.
+- `interface/textosDasSkins.js`: abas, cartões e estados (equipada, sua, bloqueada) da folha de skins, e o cartão de cada pacote completo.
 
 ## Skins
 
@@ -52,6 +52,8 @@ O botão "skins" fica na linha de baixo da capa, junto com ranking, perfil e cr�
 - **equipada**: é a que aparece na próxima fase;
 - **sua**: o jogador já tem e pode equipar;
 - **bloqueada**: mostra o pacote ("à venda em breve" enquanto não há loja) e um botão que leva ao campo de código.
+
+Acima das abas ficam os pacotes completos, um cartão por pacote, com a imagem do pacote, a frase do que ele muda e o mesmo estado dos outros cartões. Quando o jogador tem as três skins do pacote, o botão "equipar o pacote" equipa as três de uma vez. Não há botão de comprar nem oferta fora desta folha; o preço só aparece se a loja tiver `precoDoPacote`.
 
 Embaixo fica "tem um código?", com o campo e o botão "resgatar". A resposta aparece numa região de status lida por leitores de tela. Regras, códigos e loja estão em `docs/skins.md`.
 

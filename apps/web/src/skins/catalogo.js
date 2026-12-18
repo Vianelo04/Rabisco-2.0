@@ -3,6 +3,7 @@ export const CATEGORIAS = ["personagem", "borracha", "tema"];
 export const PACOTES = {
   espaco: { id: "espaco", nome: "Espaço" },
   ferias: { id: "ferias", nome: "Férias" },
+  dinossauros: { id: "dinossauros", nome: "Dinossauros", imagem: "skins/dinossauros.webp" },
 };
 
 export const PERSONAGEM_PADRAO = {
@@ -174,16 +175,99 @@ const CADERNO_DE_FERIAS = {
   },
 };
 
+const RABISSAURO = {
+  id: "rabissauro",
+  categoria: "personagem",
+  nome: "Rabissauro",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: {
+    cabeca: "#cde6b0",
+    cachecol: "#6aa84f",
+    acessorios: [
+      {
+        forma: "capsula",
+        cor: "#cde6b0",
+        posicao: [0.188, 0.25, -0.12],
+        rotacao: [0, 0, 1.571],
+        medidas: { diametro: 0.24, altura: 0.34 },
+      },
+      {
+        forma: "cone",
+        cor: "#6aa84f",
+        posicao: [-0.032, 0.789, 0.02],
+        rotacao: [0, 0, 0.087],
+        medidas: { diametro: 0.18, altura: 0.2 },
+      },
+      {
+        forma: "cone",
+        cor: "#6aa84f",
+        posicao: [-0.222, 0.704, 0.02],
+        rotacao: [0, 0, 0.663],
+        medidas: { diametro: 0.16, altura: 0.18 },
+      },
+      {
+        forma: "cone",
+        cor: "#6aa84f",
+        posicao: [-0.268, 0.575, 0.02],
+        rotacao: [0, 0, 1.047],
+        medidas: { diametro: 0.12, altura: 0.12 },
+      },
+      {
+        forma: "cone",
+        cor: "#6aa84f",
+        posicao: [-0.19, -0.3, 0.06],
+        rotacao: [0, 0, 1.92],
+        medidas: { diametro: 0.15, altura: 0.3 },
+      },
+    ],
+    derrota: "osso",
+  },
+};
+
+const METEORO_DA_EXTINCAO = {
+  id: "meteoro-da-extincao",
+  categoria: "borracha",
+  nome: "Meteoro da Extinção",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: { corpo: "#d5b69e", capa: "#a0740a", farelo: ["#ffb347", "#ffd36b"], forma: "meteoro" },
+};
+
+const CADERNO_JURASSICO = {
+  id: "caderno-jurassico",
+  categoria: "tema",
+  nome: "Caderno Jurássico",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: {
+    papel: "#f5f8e8",
+    pauta: "#a9cf9b",
+    papelQuadriculado: "#edf1dc",
+    grade: "#bfc4a0",
+    papelLiso: "#fafcf1",
+    margem: "#c0703a",
+    mesa: { cena: "#3d3a26", rasgo: "#3d3a26" },
+    veio: "pegadas",
+    marcaDagua: { desenho: "folhas", opacidade: 0.06 },
+    doodles: { flor: "samambaia", balao: "ovo" },
+    itens: { checkpoint: "ovo", tinta: "folha", saida: "ninho" },
+  },
+};
+
 export const SKINS = [
   PERSONAGEM_PADRAO,
   ASTRONAUTA,
   FERIAS_BONECO,
+  RABISSAURO,
   BORRACHA_PADRAO,
   METEORO,
   PICOLE,
+  METEORO_DA_EXTINCAO,
   TEMA_PADRAO,
   ESTRELAS,
   CADERNO_DE_FERIAS,
+  CADERNO_JURASSICO,
 ];
 
 export const PADROES = {

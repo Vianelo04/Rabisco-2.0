@@ -261,7 +261,7 @@ export const VEIOS_DA_MESA = {
   },
   pegadas(ctx, largura, altura, borda) {
     ctx.fillStyle = "rgba(255,255,255,0.22)";
-    carimbar(ctx, { largura: largura - 24, altura, passo: [96, 68], inicio: [40, borda + 50], giro: 0.35 }, pegada(11));
+    carimbar(ctx, { largura: largura - 24, altura, passo: [96, 68], inicio: [40, borda + 50], giro: 0.35 }, pegada(18));
   },
 };
 

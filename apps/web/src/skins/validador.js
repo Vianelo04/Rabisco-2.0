@@ -5,9 +5,9 @@ export const ENVELOPE = { lado: 0.36, topo: 0.95 };
 const CHAVES_DA_SKIN = ["id", "categoria", "nome", "pacote", "gratis", "visual"];
 
 const CHAVES_VISUAIS = {
-  personagem: ["cabeca", "cachecol", "acessorios"],
-  borracha: ["corpo", "capa", "farelo"],
-  tema: ["papel", "pauta", "papelQuadriculado", "grade", "papelLiso", "margem", "mesa", "veio", "marcaDagua"],
+  personagem: ["cabeca", "cachecol", "acessorios", "derrota"],
+  borracha: ["corpo", "capa", "farelo", "forma"],
+  tema: ["papel", "pauta", "papelQuadriculado", "grade", "papelLiso", "margem", "mesa", "veio", "marcaDagua", "doodles", "itens"],
 };
 
 const OBRIGATORIAS = {
@@ -21,11 +21,18 @@ const MEDIDAS = {
   caixa: ["largura", "altura", "profundidade"],
   cilindro: ["diametro", "altura"],
   toro: ["diametro", "espessura"],
+  cone: ["diametro", "altura"],
+  capsula: ["diametro", "altura"],
 };
 
 const CHAVES_DO_ACESSORIO = ["forma", "cor", "posicao", "rotacao", "medidas"];
 export const VEIOS = ["madeira", "estrelas", "ondas", "pegadas"];
 export const DESENHOS_DE_MARCA = ["estrelas", "conchas", "folhas"];
+export const DERROTAS = ["osso"];
+export const FORMAS_DA_BORRACHA = ["meteoro"];
+export const TROCAS_DE_DOODLE = { flor: ["samambaia"], balao: ["ovo"] };
+export const ITENS_DO_TEMA = { checkpoint: ["ovo"], tinta: ["folha"], saida: ["ninho"] };
+export const MAXIMO_DE_ACESSORIOS = 6;
 const OPACIDADE_MAXIMA = 0.08;
 
 const ehCor = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
@@ -37,11 +44,16 @@ function sobras(objeto, permitidas) {
   return Object.keys(objeto).filter((k) => !permitidas.includes(k));
 }
 
+function trocasValidas(trocas, permitidas) {
+  if (!ehObjeto(trocas) || !Object.keys(trocas).length) return false;
+  return Object.entries(trocas).every(([original, troca]) => Object.hasOwn(permitidas, original) && permitidas[original].includes(troca));
+}
+
 function meiaCaixa(acessorio) {
   const m = acessorio.medidas;
   if (acessorio.forma === "esfera") return [m.diametro / 2, m.diametro / 2, m.diametro / 2];
   if (acessorio.forma === "caixa") return [m.largura / 2, m.altura / 2, m.profundidade / 2];
-  if (acessorio.forma === "cilindro") return [m.diametro / 2, m.altura / 2, m.diametro / 2];
+  if (["cilindro", "cone", "capsula"].includes(acessorio.forma)) return [m.diametro / 2, m.altura / 2, m.diametro / 2];
   const raio = m.diametro / 2 + m.espessura / 2;
   return [raio, m.espessura / 2, raio];
 }
@@ -86,6 +98,7 @@ function errosDoAcessorio(acessorio, i) {
   erros.push(...sobras(medidas, MEDIDAS[acessorio.forma]).map((k) => `${onde} tem a medida proibida ${k}`));
   if (!MEDIDAS[acessorio.forma].every((k) => ehNumero(medidas[k]) && medidas[k] > 0)) erros.push(`${onde} com medida inválida`);
   if (erros.length) return erros;
+  if (acessorio.forma === "capsula" && medidas.altura < medidas.diametro) erros.push(`${onde} é uma cápsula mais larga que alta`);
   const { min, max } = caixaDoAcessorio(acessorio);
   const lado = ENVELOPE.lado + 1e-9;
   if (Math.max(Math.abs(min[0]), Math.abs(max[0])) > lado) erros.push(`${onde} passa de |x| ${ENVELOPE.lado}`);
@@ -103,12 +116,15 @@ function errosDoVisual(categoria, visual) {
   if (categoria === "personagem") {
     if (!ehCor(visual.cabeca) || !ehCor(visual.cachecol)) erros.push("cor inválida");
     if (!Array.isArray(visual.acessorios)) return [...erros, "acessorios não é uma lista"];
+    if (visual.acessorios.length > MAXIMO_DE_ACESSORIOS) erros.push(`mais de ${MAXIMO_DE_ACESSORIOS} acessórios`);
     visual.acessorios.forEach((a, i) => erros.push(...errosDoAcessorio(a, i)));
+    if (visual.derrota !== undefined && !DERROTAS.includes(visual.derrota)) erros.push("derrota inválida");
   }
   if (categoria === "borracha") {
     if (!ehCor(visual.corpo) || !ehCor(visual.capa)) erros.push("cor inválida");
     if (visual.farelo !== undefined && !(Array.isArray(visual.farelo) && visual.farelo.length === 2 && visual.farelo.every(ehCor)))
       erros.push("farelo inválido");
+    if (visual.forma !== undefined && !FORMAS_DA_BORRACHA.includes(visual.forma)) erros.push("forma inválida");
   }
   if (categoria === "tema") {
     for (const k of ["papel", "pauta", "papelQuadriculado", "grade", "papelLiso", "margem"])
@@ -127,6 +143,8 @@ function errosDoVisual(categoria, visual) {
         marca.opacidade <= OPACIDADE_MAXIMA;
       if (!valida) erros.push("marca-d'água inválida");
     }
+    if (visual.doodles !== undefined && !trocasValidas(visual.doodles, TROCAS_DE_DOODLE)) erros.push("doodles inválidos");
+    if (visual.itens !== undefined && !trocasValidas(visual.itens, ITENS_DO_TEMA)) erros.push("itens inválidos");
   }
   return erros;
 }

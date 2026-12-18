@@ -1,4 +1,4 @@
-import { MeshBuilder, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
+import { MeshBuilder, Mesh, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
 import { capsulaDoJogador, capsulaTocaRetangulo } from "../objetos/colisao.js";
 import { BORRACHA_PADRAO } from "../skins/catalogo.js";
 
@@ -7,6 +7,63 @@ const ALTURA = 2.5;
 const DISTANCIA_CONFORTAVEL = 11;
 const ELASTICO = 0.55;
 const VEL_MAX = 11;
+const PROFUNDIDADE = 1.4;
+
+const ROCHA = { x: 0.35, raios: [0.8, 1.05] };
+const LINGUAS_DA_CHAMA = [
+  { diametro: 1.3, comprimento: 1.0, giro: 0, base: [-0.15, 0] },
+  { diametro: 0.9, comprimento: 0.75, giro: -0.35, base: [-0.2, 0.5] },
+  { diametro: 0.9, comprimento: 0.75, giro: 0.35, base: [-0.2, -0.5] },
+];
+
+function superficieDaRocha(x, y) {
+  const [rx, ry] = ROCHA.raios;
+  const dentro = 1 - ((x - ROCHA.x) / rx) ** 2 - (y / ry) ** 2;
+  return -(PROFUNDIDADE / 2) * Math.sqrt(Math.max(0, dentro));
+}
+
+function cone(scene, nome, { diametro, comprimento, giro = 0, base: [bx, by] }, profundidade) {
+  const malha = MeshBuilder.CreateCylinder(
+    nome,
+    { diameterTop: 0, diameterBottom: diametro, height: comprimento, tessellation: 12 },
+    scene
+  );
+  const angulo = Math.PI / 2 + giro;
+  malha.rotation.z = angulo;
+  malha.scaling.z = profundidade;
+  malha.position.set(bx - Math.sin(angulo) * (comprimento / 2), by + Math.cos(angulo) * (comprimento / 2), 0);
+  return malha;
+}
+
+function detalhesDoMeteoro(scene) {
+  const pecas = [];
+  const cratera = material(scene, "matCratera", "#7d5c44", 0.3);
+  for (const [x, y, d] of [
+    [0.02, 0.52, 0.34],
+    [0.06, -0.42, 0.3],
+    [0.62, -0.66, 0.28],
+  ]) {
+    const buraco = MeshBuilder.CreateSphere("cratera", { diameter: d, segments: 10 }, scene);
+    buraco.position.set(x, y, superficieDaRocha(x, y) * 0.97);
+    buraco.scaling.z = 0.3;
+    buraco.material = cratera;
+    pecas.push(buraco);
+  }
+  const fogo = cone(scene, "fogo", { diametro: 0.8, comprimento: 0.75, base: [-0.25, 0] }, 0.12);
+  fogo.position.z = -0.36;
+  fogo.material = material(scene, "matFogo", "#ffd36b", 0.8);
+  pecas.push(fogo);
+  return Mesh.MergeMeshes(pecas, true, true, undefined, false, true);
+}
+
+export const MOLDES_DA_BORRACHA = {
+  bloco: { corpo: { forma: "caixa", tamanho: [LARGURA, ALTURA] }, capa: { forma: "caixa", tamanho: [1.0, ALTURA + 0.16] }, extra: null },
+  meteoro: {
+    corpo: { forma: "rocha", tamanho: ROCHA.raios.map((r) => r * 2), x: ROCHA.x },
+    capa: { forma: "chama", brilho: 0.55 },
+    extra: detalhesDoMeteoro,
+  },
+};
 
 function material(scene, nome, hex, emissao) {
   const m = new StandardMaterial(nome, scene);
@@ -14,6 +71,30 @@ function material(scene, nome, hex, emissao) {
   m.emissiveColor = Color3.FromHexString(hex).scale(emissao);
   m.specularColor = Color3.Black();
   return m;
+}
+
+function corpoDaBorracha(scene, { forma, tamanho: [largura, altura], x = 0 }) {
+  if (forma === "caixa") return MeshBuilder.CreateBox("borrachaCorpo", { width: largura, height: altura, depth: PROFUNDIDADE }, scene);
+  const rocha = MeshBuilder.CreateIcoSphere("borrachaCorpo", { radius: 0.5, subdivisions: 2, flat: false }, scene);
+  rocha.scaling.set(largura, altura, PROFUNDIDADE);
+  rocha.position.x = x;
+  return rocha;
+}
+
+function capaDaBorracha(scene, { forma, tamanho }) {
+  if (forma === "caixa") {
+    const [largura, altura] = tamanho;
+    const capa = MeshBuilder.CreateBox("borrachaCapa", { width: largura, height: altura, depth: PROFUNDIDADE + 0.16 }, scene);
+    capa.position.x = -LARGURA / 2 + 0.45;
+    return capa;
+  }
+  const chama = Mesh.MergeMeshes(
+    LINGUAS_DA_CHAMA.map((lingua) => cone(scene, "lingua", lingua, 0.6)),
+    true,
+    true
+  );
+  chama.name = "borrachaCapa";
+  return chama;
 }
 
 function coresDoFarelo(farelo) {
@@ -30,12 +111,18 @@ export class Borracha {
     this.corpoNo = corpoNo;
     const contorno = new Color3(0.14, 0.14, 0.14);
 
-    const corpo = MeshBuilder.CreateBox("borrachaCorpo", { width: LARGURA, height: ALTURA, depth: 1.4 }, scene);
+    const molde = MOLDES_DA_BORRACHA[Object.hasOwn(MOLDES_DA_BORRACHA, aparencia.forma ?? "") ? aparencia.forma : "bloco"];
+    const corpo = corpoDaBorracha(scene, molde.corpo);
     corpo.material = material(scene, "matBorracha", aparencia.corpo, 0.35);
-    const capa = MeshBuilder.CreateBox("borrachaCapa", { width: 1.0, height: ALTURA + 0.16, depth: 1.56 }, scene);
-    capa.position.x = -LARGURA / 2 + 0.45;
-    capa.material = material(scene, "matCapa", aparencia.capa, 0.3);
-    for (const m of [corpo, capa]) {
+    const capa = capaDaBorracha(scene, molde.capa);
+    capa.material = material(scene, "matCapa", aparencia.capa, molde.capa.brilho ?? 0.3);
+    const pecas = [corpo, capa];
+    if (molde.extra) {
+      const extra = molde.extra(scene);
+      extra.name = "borrachaExtra";
+      pecas.push(extra);
+    }
+    for (const m of pecas) {
       m.renderOutline = true;
       m.outlineColor = contorno;
       m.outlineWidth = 0.04;

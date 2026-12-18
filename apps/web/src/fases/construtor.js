@@ -23,6 +23,8 @@ import {
   TAMANHO_AZULEJO,
 } from "../cena/papel.js";
 import { TEMA_PADRAO } from "../skins/catalogo.js";
+import { trocaDoDoodle } from "../cena/doodlesDoTema.js";
+import { criarFolhas, criarNinho, criarOvos, frascoColetavel } from "./itensDoTema.js";
 
 const FUNDO_DO_MUNDO = -16;
 const PROFUNDIDADE = 2.2;
@@ -134,90 +136,15 @@ export function construirFase(def, ctx) {
   for (const d of def.doodles ?? []) {
     const plano = MeshBuilder.CreatePlane("doodle", { size: d.tam }, scene);
     plano.position.set(d.x, d.y, d.z ?? 1.22);
-    plano.material = materialDeCanvas(scene, "matDoodle", 256, 256, desenharDoodle(d.tipo, d.cor));
+    plano.material = materialDeCanvas(scene, "matDoodle", 256, 256, trocaDoDoodle(tema, d.tipo) ?? desenharDoodle(d.tipo, d.cor));
     plano.parent = raiz;
   }
 
-  const matClipe = new StandardMaterial("matClipe", scene);
-  matClipe.diffuseColor = new Color3(0.62, 0.65, 0.7);
-  matClipe.specularColor = new Color3(0.9, 0.9, 0.9);
-  matClipe.specularPower = 32;
-  const matClipeAtivo = materialTinta(scene, "matClipeAtivo", "#e8b931", 0.55);
-  matClipeAtivo.specularColor = new Color3(1, 1, 0.8);
-
-  const checkpoints = def.checkpoints.map(([x, topo]) => {
-    const malha = MeshBuilder.CreateTube("clipe", { path: caminhoClipe(), radius: 0.055, tessellation: 8 }, scene);
-    malha.position.set(x, topo + 0.95, -0.2);
-    malha.rotation.z = -0.25;
-    malha.material = matClipe;
-    malha.parent = raiz;
-    sombras.addShadowCaster(malha);
-    return {
-      posicao: new Vector3(x, topo + 1.2, 0),
-      malha,
-      ativo: false,
-      ativar() {
-        this.ativo = true;
-        malha.material = matClipeAtivo;
-      },
-      resetar() {
-        this.ativo = false;
-        malha.material = matClipe;
-        malha.rotation.y = 0;
-      },
-    };
-  });
-
-  const matVidro = new StandardMaterial("matVidro", scene);
-  matVidro.diffuseColor = new Color3(0.85, 0.92, 1);
-  matVidro.alpha = 0.35;
-  matVidro.specularColor = Color3.White();
-  const matTintaFrasco = materialTinta(scene, "matTintaFrasco", "#2d5fd8", 0.8);
-  const matRolha = materialTinta(scene, "matRolha", "#a8774a", 0.3);
-
-  const frascos = def.frascos.map(([x, y]) => {
-    const no = new TransformNode("frasco", scene);
-    no.position.set(x, y, 0);
-    no.parent = raiz;
-    const vidro = MeshBuilder.CreateCylinder("vidro", { height: 0.7, diameter: 0.55, tessellation: 16 }, scene);
-    vidro.material = matVidro;
-    vidro.parent = no;
-    const liquido = MeshBuilder.CreateCylinder("liquido", { height: 0.45, diameter: 0.46, tessellation: 16 }, scene);
-    liquido.position.y = -0.1;
-    liquido.material = matTintaFrasco;
-    liquido.parent = no;
-    const rolha = MeshBuilder.CreateCylinder("rolha", { height: 0.2, diameter: 0.26, tessellation: 10 }, scene);
-    rolha.position.y = 0.45;
-    rolha.material = matRolha;
-    rolha.parent = no;
-    sombras.addShadowCaster(vidro);
-    brilho.addIncludedOnlyMesh(liquido);
-    return {
-      posicao: new Vector3(x, y, 0),
-      no,
-      quantidade: 0,
-      coletado: false,
-      garantido: false,
-      resetar() {
-        this.coletado = false;
-        this.garantido = false;
-        no.setEnabled(this.quantidade > 0);
-      },
-    };
-  });
-
+  const itens = tema.itens ?? {};
+  const checkpoints = (itens.checkpoint === "ovo" ? criarOvos : criarClipes)(def.checkpoints, { scene, raiz, sombras });
+  const frascos = (itens.tinta === "folha" ? criarFolhas : criarFrascos)(def.frascos, { scene, raiz, sombras, brilho });
   const [sx, sy] = def.saida;
-  const saida = new TransformNode("saida", scene);
-  saida.position.set(sx, sy + 0.4, 0);
-  saida.parent = raiz;
-  const orelha = MeshBuilder.CreateDisc("orelha", { radius: 1.3, tessellation: 3, sideOrientation: Mesh.DOUBLESIDE }, scene);
-  orelha.rotation.z = Math.PI / 4;
-  orelha.material = materialTinta(scene, "matOrelha", "#fff6c9", 0.9);
-  orelha.renderOutline = true;
-  orelha.outlineColor = Color3.FromHexString(CORES.grafite);
-  orelha.outlineWidth = 0.05;
-  orelha.parent = saida;
-  brilho.addIncludedOnlyMesh(orelha);
+  const saida = (itens.saida === "ninho" ? criarNinho : criarOrelha)([sx, sy], { scene, raiz, brilho });
 
   const especiais = def.especiais ? def.especiais(scene, ctx) : [];
 
@@ -246,6 +173,82 @@ export function construirFase(def, ctx) {
       especiais.forEach((e) => e.resetar?.());
     },
   };
+}
+
+function criarClipes(lista, { scene, raiz, sombras }) {
+  const matClipe = new StandardMaterial("matClipe", scene);
+  matClipe.diffuseColor = new Color3(0.62, 0.65, 0.7);
+  matClipe.specularColor = new Color3(0.9, 0.9, 0.9);
+  matClipe.specularPower = 32;
+  const matClipeAtivo = materialTinta(scene, "matClipeAtivo", "#e8b931", 0.55);
+  matClipeAtivo.specularColor = new Color3(1, 1, 0.8);
+
+  return lista.map(([x, topo]) => {
+    const malha = MeshBuilder.CreateTube("clipe", { path: caminhoClipe(), radius: 0.055, tessellation: 8 }, scene);
+    malha.position.set(x, topo + 0.95, -0.2);
+    malha.rotation.z = -0.25;
+    malha.material = matClipe;
+    malha.parent = raiz;
+    sombras.addShadowCaster(malha);
+    return {
+      posicao: new Vector3(x, topo + 1.2, 0),
+      malha,
+      ativo: false,
+      ativar() {
+        this.ativo = true;
+        malha.material = matClipeAtivo;
+      },
+      resetar() {
+        this.ativo = false;
+        malha.material = matClipe;
+        malha.rotation.y = 0;
+      },
+    };
+  });
+}
+
+function criarFrascos(lista, { scene, raiz, sombras, brilho }) {
+  const matVidro = new StandardMaterial("matVidro", scene);
+  matVidro.diffuseColor = new Color3(0.85, 0.92, 1);
+  matVidro.alpha = 0.35;
+  matVidro.specularColor = Color3.White();
+  const matTintaFrasco = materialTinta(scene, "matTintaFrasco", "#2d5fd8", 0.8);
+  const matRolha = materialTinta(scene, "matRolha", "#a8774a", 0.3);
+
+  return lista.map(([x, y]) => {
+    const no = new TransformNode("frasco", scene);
+    no.position.set(x, y, 0);
+    no.parent = raiz;
+    const vidro = MeshBuilder.CreateCylinder("vidro", { height: 0.7, diameter: 0.55, tessellation: 16 }, scene);
+    vidro.material = matVidro;
+    vidro.parent = no;
+    const liquido = MeshBuilder.CreateCylinder("liquido", { height: 0.45, diameter: 0.46, tessellation: 16 }, scene);
+    liquido.position.y = -0.1;
+    liquido.material = matTintaFrasco;
+    liquido.parent = no;
+    const rolha = MeshBuilder.CreateCylinder("rolha", { height: 0.2, diameter: 0.26, tessellation: 10 }, scene);
+    rolha.position.y = 0.45;
+    rolha.material = matRolha;
+    rolha.parent = no;
+    sombras.addShadowCaster(vidro);
+    brilho.addIncludedOnlyMesh(liquido);
+    return frascoColetavel(no, x, y);
+  });
+}
+
+function criarOrelha([sx, sy], { scene, raiz, brilho }) {
+  const saida = new TransformNode("saida", scene);
+  saida.position.set(sx, sy + 0.4, 0);
+  saida.parent = raiz;
+  const orelha = MeshBuilder.CreateDisc("orelha", { radius: 1.3, tessellation: 3, sideOrientation: Mesh.DOUBLESIDE }, scene);
+  orelha.rotation.z = Math.PI / 4;
+  orelha.material = materialTinta(scene, "matOrelha", "#fff6c9", 0.9);
+  orelha.renderOutline = true;
+  orelha.outlineColor = Color3.FromHexString(CORES.grafite);
+  orelha.outlineWidth = 0.05;
+  orelha.parent = saida;
+  brilho.addIncludedOnlyMesh(orelha);
+  return saida;
 }
 
 function caminhoClipe() {

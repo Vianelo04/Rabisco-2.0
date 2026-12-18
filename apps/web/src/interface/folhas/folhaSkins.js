@@ -1,7 +1,7 @@
 import { colecao as colecaoPadrao } from "../../skins/colecao.js";
 import { MODELO } from "../../skins/hashDoCodigo.js";
 import { resgatarCodigo } from "../../skins/resgate.js";
-import { ABAS_DE_SKINS, cartoesDaCategoria } from "../textosDasSkins.js";
+import { ABAS_DE_SKINS, cartoesDaCategoria, cartoesDePacotes } from "../textosDasSkins.js";
 import { abrirFolha, botaoDaFolha, elemento } from "./folha.js";
 
 const AVISO = "A skin equipada aparece na próxima fase que você abrir. Skins só mudam a aparência: o tempo e o ranking são os mesmos.";
@@ -12,6 +12,9 @@ export function abrirSkins({ colecao = colecaoPadrao, aba = "personagem", aoFech
   const { corpo } = folha;
 
   elemento("p", "folha-nota skins-aviso", corpo, AVISO);
+
+  const pacotes = elemento("ul", "skins-pacotes", corpo);
+  pacotes.setAttribute("aria-label", "pacotes completos");
 
   const listaDeAbas = elemento("div", "ranking-abas skins-abas", corpo);
   listaDeAbas.setAttribute("role", "tablist");
@@ -109,7 +112,48 @@ export function abrirSkins({ colecao = colecaoPadrao, aba = "personagem", aoFech
     }
   }
 
+  function cartaoDePacote(dados) {
+    const li = elemento("li", `skins-cartao skins-pacote-completo skins-${dados.estado}`, pacotes);
+    li.dataset.pacote = dados.id;
+    if (dados.imagem) {
+      const imagem = elemento("img", "skins-pacote-imagem", li);
+      Object.assign(imagem, {
+        src: import.meta.env.BASE_URL + dados.imagem,
+        alt: "",
+        width: 320,
+        height: 180,
+        loading: "lazy",
+        decoding: "async",
+      });
+    }
+    const texto = elemento("div", "skins-pacote-texto", li);
+    elemento("h3", "skins-nome", texto, `pacote ${dados.nome} completo`);
+    elemento("p", "skins-pacote-muda", texto, dados.muda);
+    elemento("p", "skins-pacote", texto, dados.preco ? `${dados.aviso} · ${dados.preco}` : dados.aviso);
+    const rodape = elemento("div", "skins-rodape", texto);
+    elemento("span", "skins-estado", rodape, dados.rotuloDoEstado);
+    if (dados.podeEquipar) {
+      const b = botaoDaFolha(
+        rodape,
+        "equipar o pacote",
+        () => {
+          dados.skins.forEach((id) => colecao.equipar(id));
+          desenhar();
+          pacotes.querySelector(`[data-pacote="${dados.id}"] .skins-estado`)?.focus();
+        },
+        "pequeno"
+      );
+      b.setAttribute("aria-label", `equipar o pacote ${dados.nome}`);
+    } else if (dados.pedeCodigo) {
+      const b = botaoDaFolha(rodape, "tem um código?", () => campo.focus(), "secundario pequeno");
+      b.setAttribute("aria-label", `tem um código para o pacote ${dados.nome}?`);
+    }
+  }
+
   function desenhar() {
+    pacotes.replaceChildren();
+    cartoesDePacotes(colecao).forEach(cartaoDePacote);
+    pacotes.hidden = !pacotes.children.length;
     botoesAba.forEach((b, i) => {
       const selecionada = ABAS_DE_SKINS[i].id === estado.aba;
       b.setAttribute("aria-selected", String(selecionada));
@@ -118,7 +162,7 @@ export function abrirSkins({ colecao = colecaoPadrao, aba = "personagem", aoFech
     painel.setAttribute("aria-labelledby", `skins-aba-${estado.aba}`);
     lista.replaceChildren();
     cartoesDaCategoria(colecao, estado.aba).forEach(cartao);
-    for (const s of lista.querySelectorAll(".skins-estado")) s.tabIndex = -1;
+    for (const s of corpo.querySelectorAll(".skins-estado")) s.tabIndex = -1;
   }
 
   desenhar();

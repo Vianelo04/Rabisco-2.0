@@ -1,5 +1,6 @@
 import { ParticleSystem, DynamicTexture, Vector3, Color4 } from "@babylonjs/core";
 import { texturaChama } from "../cena/fogo.js";
+import { POSES_DE_DERROTA, criarDerrota } from "./derrota.js";
 
 export class Efeitos {
   constructor(scene) {
@@ -128,5 +129,15 @@ export class Efeitos {
       gravidade: 3,
       caixa: 0.12,
     });
+  }
+
+  derrota(pos, tipo) {
+    if (!POSES_DE_DERROTA.includes(tipo)) return null;
+    const derrota = criarDerrota(this.scene, pos, tipo);
+    const observador = this.scene.onBeforeRenderObservable.add(() => {
+      derrota.avancar(Math.min(this.scene.getEngine().getDeltaTime() / 1000, 0.05));
+      if (derrota.terminou) this.scene.onBeforeRenderObservable.remove(observador);
+    });
+    return derrota;
   }
 }

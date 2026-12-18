@@ -1,5 +1,6 @@
 import { MeshBuilder } from "@babylonjs/core";
 import { materialDeCanvas } from "../../cena/papel.js";
+import { trocaDoDoodle } from "../../cena/doodlesDoTema.js";
 
 function giz(g, cor, largura = 9, alfa = 0.6) {
   g.strokeStyle = cor;
@@ -16,7 +17,7 @@ function linha(g, pontos) {
   g.stroke();
 }
 
-const DESENHOS = {
+export const DESENHOS_DA_FEIRA = {
   rosaDosVentos(g, l, a, cor) {
     const cx = l / 2;
     const cy = a / 2;
@@ -329,7 +330,7 @@ const DESENHOS = {
 
 export function criarDoodles(scene, ctx, lista) {
   for (const d of lista) {
-    const desenhar = DESENHOS[d.tipo];
+    const desenhar = trocaDoDoodle(ctx.tema, d.tipo) ?? DESENHOS_DA_FEIRA[d.tipo];
     if (!desenhar) continue;
     const plano = MeshBuilder.CreatePlane("doodle", { size: d.tam }, scene);
     plano.position.set(d.x, d.y, d.z ?? 1.22);
