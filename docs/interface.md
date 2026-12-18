@@ -71,6 +71,8 @@ Sem a API (`VITE_API_URL` vazio) ou com ela fora do ar, nada trava: a capa diz "
 - `mecanica` precisa ser um id registrado em `mecanicas/index.js` com `nome` e `descricao`: é o que a tela do capítulo mostra em "mecânica do capítulo". Id desconhecido cai na caneta.
 - Cada fase precisa de `id` estável e de `materia` (ou `titulo`), que vira o nome da fase nos cards, na lista do capítulo, no HUD e no ranking.
 - Para entrar no ranking, o id da fase precisa estar em `FASES_OFICIAIS` (`packages/compartilhado`). Sem isso a fase é jogável, mas o fim de fase mostra "Essa fase não faz parte do ranking.".
+- Uma fase nova entra antes em `FASES_EM_TESTE` (`packages/compartilhado`): é jogável e guarda recorde local, mas não abre partida no servidor, some da tela de ranking e o fim de fase mostra "fase em teste: fica fora do ranking por enquanto, o tempo fica salvo neste aparelho". Ela passa para `FASES_OFICIAIS` quando o robô medir os tempos (veja `docs/capitulos/capitulo5.md`).
+- Um capítulo cujas fases usam pincéis diferentes pode mostrar no menu outra coisa no lugar da mecânica, com `mecanicaNoMenu: { nome, descricao }` (`mecanicaDoCapitulo` em `mecanicas/index.js`).
 - `mensagemFinal` só é usada na última fase do último capítulo. Ao acrescentar um capítulo depois do atual último, mova a mensagem para a nova última fase.
 - As fases de um capítulo ficam juntas em `FASES` porque `fases/index.js` achata os capítulos em ordem; o fluxo e o desbloqueio dependem disso.
 - A tela de capítulos e a do capítulo ajustam a altura dos cards e das linhas ao número de capítulos e de fases. Foi conferido com 4 capítulos e 5 fases num capítulo, no computador e no celular deitado.

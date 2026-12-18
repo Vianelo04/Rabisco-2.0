@@ -40,6 +40,7 @@ export const multiplaEscolha = {
   papel: "prova",
   spawn: [-5, 0],
   saida: [169, 1],
+  mensagemFinal: "Múltipla Escolha entregue! As outras questões da prova chegam em breve.",
 
   chaos: [
     { x0: -12, x1: -9, topo: 12 },
