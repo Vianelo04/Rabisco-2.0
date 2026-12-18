@@ -1,5 +1,5 @@
 import { CATEGORIAS, PADROES, SKINS, skinPorId } from "./catalogo.js";
-import { LOTES, situacaoDoLote } from "./codigos.js";
+import { LOTES, fimDaValidade, situacaoDoLote } from "./codigos.js";
 import { criarLoja } from "./loja.js";
 
 export const CHAVE_DAS_SKINS = "rabisco-skins-v1";
@@ -123,10 +123,16 @@ export function criarColecao({
 
     registrarResgate(lote, ids, quando = new Date(relogio()).toISOString()) {
       const novas = [];
+      const novo = lotes.find((l) => l.lote === lote);
       for (const id of ids) {
-        if (this.possui(id)) continue;
+        const fonte = this.fonte(id);
+        if (fonte === "gratis") continue;
+        if (fonte === "codigo") {
+          const atual = lotes.find((l) => l.lote === this.estado.posse[id].ref);
+          if (!novo || fimDaValidade(atual) >= fimDaValidade(novo)) continue;
+        }
+        if (!fonte) novas.push(id);
         this.estado.posse[id] = { fonte: "codigo", ref: lote, em: quando };
-        novas.push(id);
       }
       if (!this.jaResgatado(lote)) this.estado.resgatados.push(lote);
       gravar(this.estado);

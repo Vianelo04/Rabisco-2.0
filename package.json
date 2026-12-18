@@ -22,6 +22,7 @@
     "lint": "eslint .",
     "formatar": "prettier --write .",
     "verificar:comentarios": "node scripts/verificar-comentarios.mjs",
+    "criar-codigo": "node scripts/criar-codigo-de-skin.mjs",
     "verificar": "npm run lint && npm run verificar:comentarios && npm test && npm run build"
   },
   "devDependencies": {
