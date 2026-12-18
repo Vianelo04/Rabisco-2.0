@@ -82,6 +82,7 @@ export class Jogador {
     this.pontaCachecol = boneco.pontaCachecol;
     this.pernas = boneco.pernas;
     this.bracos = boneco.bracos;
+    this.derrota = aparencia.derrota ?? null;
   }
 
   _checarChao(pos) {
@@ -248,6 +249,7 @@ export class Jogador {
   }
 
   morrer() {
+    if (this.derrota) this.efeitos.derrota?.(this.posicao.clone(), this.derrota);
     this.morto = true;
     this.raiz.setEnabled(false);
     this.corpo.setGravityFactor(0);

@@ -1,4 +1,4 @@
-import { MeshBuilder, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
+import { MeshBuilder, Mesh, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
 import { capsulaDoJogador, capsulaTocaRetangulo } from "../objetos/colisao.js";
 import { BORRACHA_PADRAO } from "../skins/catalogo.js";
 
@@ -7,6 +7,12 @@ const ALTURA = 2.5;
 const DISTANCIA_CONFORTAVEL = 11;
 const ELASTICO = 0.55;
 const VEL_MAX = 11;
+const PROFUNDIDADE = 1.4;
+
+export const MOLDES_DA_BORRACHA = {
+  bloco: { corpo: [LARGURA, ALTURA], capa: [1.0, ALTURA + 0.16], bulbos: null },
+  osso: { corpo: [2.1, 1.3], capa: [0.9, 1.46], bulbos: { diametro: 0.9, x: 0.7, y: 0.8 } },
+};
 
 function material(scene, nome, hex, emissao) {
   const m = new StandardMaterial(nome, scene);
@@ -14,6 +20,20 @@ function material(scene, nome, hex, emissao) {
   m.emissiveColor = Color3.FromHexString(hex).scale(emissao);
   m.specularColor = Color3.Black();
   return m;
+}
+
+function bulbosDoOsso(scene, { diametro, x, y }) {
+  const bulbos = [];
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const bulbo = MeshBuilder.CreateSphere("bulbo", { diameter: diametro, segments: 12 }, scene);
+      bulbo.position.set(sx * x, sy * y, 0);
+      bulbo.scaling.z = PROFUNDIDADE / diametro;
+      bulbos.push(bulbo);
+    }
+  const malha = Mesh.MergeMeshes(bulbos, true, true);
+  malha.name = "borrachaBulbos";
+  return malha;
 }
 
 function coresDoFarelo(farelo) {
@@ -30,12 +50,21 @@ export class Borracha {
     this.corpoNo = corpoNo;
     const contorno = new Color3(0.14, 0.14, 0.14);
 
-    const corpo = MeshBuilder.CreateBox("borrachaCorpo", { width: LARGURA, height: ALTURA, depth: 1.4 }, scene);
+    const forma = MOLDES_DA_BORRACHA[Object.hasOwn(MOLDES_DA_BORRACHA, aparencia.forma ?? "") ? aparencia.forma : "bloco"];
+    const [largura, altura] = forma.corpo;
+    const corpo = MeshBuilder.CreateBox("borrachaCorpo", { width: largura, height: altura, depth: PROFUNDIDADE }, scene);
     corpo.material = material(scene, "matBorracha", aparencia.corpo, 0.35);
-    const capa = MeshBuilder.CreateBox("borrachaCapa", { width: 1.0, height: ALTURA + 0.16, depth: 1.56 }, scene);
+    const [larguraDaCapa, alturaDaCapa] = forma.capa;
+    const capa = MeshBuilder.CreateBox("borrachaCapa", { width: larguraDaCapa, height: alturaDaCapa, depth: PROFUNDIDADE + 0.16 }, scene);
     capa.position.x = -LARGURA / 2 + 0.45;
     capa.material = material(scene, "matCapa", aparencia.capa, 0.3);
-    for (const m of [corpo, capa]) {
+    const pecas = [corpo, capa];
+    if (forma.bulbos) {
+      const bulbos = bulbosDoOsso(scene, forma.bulbos);
+      bulbos.material = corpo.material;
+      pecas.push(bulbos);
+    }
+    for (const m of pecas) {
       m.renderOutline = true;
       m.outlineColor = contorno;
       m.outlineWidth = 0.04;

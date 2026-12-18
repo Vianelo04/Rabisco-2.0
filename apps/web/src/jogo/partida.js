@@ -26,6 +26,7 @@ import { fecharFolhaDoTopo, fecharTodasAsFolhas, folhaAberta } from "../interfac
 import { abrirRanking } from "../interface/folhas/folhaRanking.js";
 import { abrirPerfil } from "../interface/folhas/folhaPerfil.js";
 import { VISUAL_PADRAO } from "../skins/visual.js";
+import { ESPERA_PARA_O_FIM_MS, ESPERA_PARA_REVIVER_MS } from "./esperas.js";
 
 const MESA_DE_HOJE = { cor: VISUAL_PADRAO.tema.mesa.cena, valor: [0.29, 0.23, 0.17] };
 
@@ -140,7 +141,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     jogo.vidas--;
     audio.derrota();
     if (jogo.vidas <= 0) {
-      depoisDaMorte(fimDeJogo, 700);
+      depoisDaMorte(fimDeJogo, ESPERA_PARA_O_FIM_MS);
       return;
     }
     hud.aviso(jogo.vidas === 1 ? "última vida!" : `restam ${jogo.vidas} vidas`);
@@ -151,7 +152,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
       jogador.reviver(jogo.checkpoint);
       controleMecanica.aoReviver?.();
       borracha.resetar(jogo.checkpoint, Math.min(dif.esperaBorracha, 1.8));
-    }, 750);
+    }, ESPERA_PARA_REVIVER_MS);
   }
 
   function fimDeJogo() {
