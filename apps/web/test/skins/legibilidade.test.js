@@ -5,6 +5,8 @@ import { FASES } from "../../src/fases/index.js";
 import { CORES } from "../../src/cena/papel.js";
 
 const FOLGA = 0.1;
+const ESPESSURA_MINIMA = 0.09;
+const ESPESSURA_DE_TRACO = 0.04;
 const PISO = 0.95;
 const FAIXA_DO_CORPO = [1.5, 1.95];
 const FOLGA_DA_CAPA = 0.25;
@@ -121,5 +123,34 @@ describe("legibilidade do boneco", () => {
       for (const tema of TEMAS)
         for (const papel of Object.values(PAPEIS))
           expect(distanciaDeCor(skin.visual.cachecol, tema.visual[papel])).toBeGreaterThanOrEqual(DISTANCIA_DO_PERIGO);
+  });
+
+  it("a cabeça de cada boneco se destaca da folha pautada de cada tema pelo menos como a de hoje", () => {
+    const piso = contraste(PADROES.personagem.visual.cabeca, CADERNO.papel);
+    const falhas = [];
+    for (const skin of SKINS.filter((s) => s.categoria === "personagem"))
+      for (const tema of TEMAS) {
+        const valor = contraste(skin.visual.cabeca, tema.visual.papel);
+        if (valor < piso - 1e-9) falhas.push(`${skin.nome} no ${tema.nome}: ${valor.toFixed(3)} < ${piso.toFixed(3)}`);
+      }
+    expect(falhas).toEqual([]);
+  });
+
+  it("todo acessório mostra a cor por dentro do contorno ou é um traço fino de propósito", () => {
+    const menorMedida = ({ forma, medidas: m }) =>
+      forma === "esfera"
+        ? m.diametro
+        : forma === "caixa"
+          ? Math.min(m.largura, m.altura, m.profundidade)
+          : forma === "cilindro"
+            ? Math.min(m.diametro, m.altura)
+            : m.espessura;
+    const falhas = [];
+    for (const skin of SKINS.filter((s) => s.categoria === "personagem"))
+      skin.visual.acessorios.forEach((acessorio, i) => {
+        const medida = menorMedida(acessorio);
+        if (medida > ESPESSURA_DE_TRACO && medida < ESPESSURA_MINIMA) falhas.push(`${skin.nome} ${i}: ${medida}`);
+      });
+    expect(falhas).toEqual([]);
   });
 });

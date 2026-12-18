@@ -82,7 +82,7 @@ describe("boneco com skin", () => {
   it("o Astronauta muda cores e acessórios sem mudar cápsula nem sombras", () => {
     const padrao = montarJogador();
     const { scene, sombras, jogador } = montarJogador(skinPorId("astronauta").visual);
-    expect(hex(scene, "matCabeca")).toBe("#EEF3FF");
+    expect(hex(scene, "matCabeca")).toBe("#E6EEFF");
     expect(hex(scene, "matCachecol")).toBe("#FF7043");
     expect(hex(scene, "matPalito")).toBe("#242424");
     expect(extensao(jogador.capsula)).toEqual(extensao(padrao.jogador.capsula));

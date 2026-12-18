@@ -34,6 +34,17 @@ export const LOTES = [
     libera: { pacotes: ["espaco"] },
     ate: "2027-01-17",
   },
+  {
+    lote: "teste-04",
+    sal: "ea15e418a95b65b0eed9f08915bd5cca",
+    hashes: [
+      "b8e488f000f29d84a833723efecb677dd27100b172f3e991d0eafc07bb5fee58",
+      "0a922a0df79c485ffc0577ceee813b06fdbdc7e1b538bba5918c81ae4b4c26c1",
+      "cf0ca18ae49fcf3b97fc094d0ab51236e0579158f141d62a8aeaf3c463fd1c5b",
+    ],
+    libera: { pacotes: ["ferias"] },
+    ate: "2027-01-31",
+  },
 ];
 
 export function fimDaValidade(lote) {

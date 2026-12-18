@@ -2,13 +2,23 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NullEngine, Scene, Vector3, HavokPlugin } from "@babylonjs/core";
 import HavokPhysics from "@babylonjs/havok";
-import { desenharLiso, desenharPautado, desenharQuadriculado, desenharRasgo } from "../../src/cena/papel.js";
+import {
+  MARCAS_DAGUA,
+  VEIOS_DA_MESA,
+  desenharLiso,
+  desenharMarcaDagua,
+  desenharPautado,
+  desenharQuadriculado,
+  desenharRasgo,
+} from "../../src/cena/papel.js";
+import { DESENHOS_DE_MARCA, VEIOS } from "../../src/skins/validador.js";
 import { construirFase } from "../../src/fases/construtor.js";
 import { FASES } from "../../src/fases/index.js";
 import { TEMA_PADRAO, skinPorId } from "../../src/skins/catalogo.js";
 
 const WASM = new URL("../../../../node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.url);
 const ESTRELAS = skinPorId("estrelas").visual;
+const FERIAS = skinPorId("caderno-de-ferias").visual;
 
 function contextoGravado() {
   const registro = { fill: [], stroke: [], alfa: [], salvos: 0 };
@@ -91,6 +101,37 @@ describe("papel com o Caderno das Estrelas", () => {
     expect(r.fill.slice(0, 2)).toEqual(["#ffffff", ESTRELAS.mesa.rasgo]);
     expect(r.fill.length).toBeGreaterThan(2);
     expect(r.stroke).toEqual([]);
+  });
+});
+
+describe("carimbos do papel", () => {
+  it("o validador só aceita veio e marca que têm desenho", () => {
+    expect([...VEIOS].sort()).toEqual(Object.keys(VEIOS_DA_MESA).sort());
+    expect([...DESENHOS_DE_MARCA].sort()).toEqual(Object.keys(MARCAS_DAGUA).sort());
+  });
+
+  it("toda marca-d'água fica em 0,08 ou menos, mesmo pedindo mais", () => {
+    for (const desenho of DESENHOS_DE_MARCA) {
+      const r = desenhar(desenharMarcaDagua, 1024, { ...FERIAS, marcaDagua: { desenho, opacidade: 0.5 } });
+      expect(r.alfa).toEqual([0.08]);
+      expect(r.salvos).toBe(1);
+    }
+  });
+
+  it("todo veio desenha alguma coisa por cima da mesa", () => {
+    for (const veio of VEIOS) {
+      const r = desenhar(desenharRasgo, 512, 900, { ...FERIAS, veio });
+      expect(r.fill.slice(0, 2)).toEqual(["#ffffff", FERIAS.mesa.rasgo]);
+      expect(r.fill.length + r.stroke.length).toBeGreaterThan(2);
+    }
+  });
+
+  it("o Caderno de Férias tem ondas claras na mesa e conchas na cor da margem", () => {
+    const rasgo = desenhar(desenharRasgo, 512, 900, FERIAS);
+    expect(rasgo.stroke).toEqual(["rgba(255,255,255,0.18)"]);
+    const folha = desenhar(desenharPautado, 1024, FERIAS);
+    expect(folha.fill).toContain(FERIAS.margem);
+    expect(folha.stroke).toEqual([FERIAS.margem, FERIAS.pauta]);
   });
 });
 

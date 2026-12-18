@@ -25,17 +25,19 @@ scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
 
 ## Catálogo
 
-| categoria  | padrão grátis     | pacote Espaço        |
-| ---------- | ----------------- | -------------------- |
-| personagem | Rabisco           | Astronauta           |
-| borracha   | Borracha Clássica | Borracha Meteoro     |
-| tema       | Caderno           | Caderno das Estrelas |
+| categoria  | padrão grátis     | pacote Espaço        | pacote Férias     |
+| ---------- | ----------------- | -------------------- | ----------------- |
+| personagem | Rabisco           | Astronauta           | Rabisco de Férias |
+| borracha   | Borracha Clássica | Borracha Meteoro     | Borracha Picolé   |
+| tema       | Caderno           | Caderno das Estrelas | Caderno de Férias |
 
 Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada além disso. O validador recusa qualquer chave que não seja visual, então uma skin nunca consegue mexer em regra de jogo.
 
-- **Personagem**: `cabeca`, `cachecol` e `acessorios`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro` ou `toro`) com cor, posição, rotação e medidas. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão.
+- **Personagem**: `cabeca`, `cachecol` e `acessorios`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro` ou `toro`) com cor, posição, rotação e medidas. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão. A menor medida de cada peça é de pelo menos 0,09, para a cor aparecer por dentro do contorno de grafite; só um traço de propósito, como a antena do Astronauta, pode ter 0,04 ou menos.
 - **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta).
-- **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa (`madeira` ou `estrelas`) e uma marca-d'água opcional com opacidade de no máximo 0,08.
+- **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa e uma marca-d'água opcional com opacidade de no máximo 0,08.
+
+Veios (`VEIOS_DA_MESA` em `cena/papel.js`): `madeira`, `estrelas`, `ondas` e `pegadas`. Marcas-d'água (`MARCAS_DAGUA`): `estrelas`, `conchas` e `folhas`. Ondas, pegadas, conchas e folhas são formas de `cena/carimbos.js` repetidas em grade por `carimbar` (passo, início e giro alternado por linha). Um nome novo só entra no validador junto com o desenho; o teste de `tema.test.js` falha se um lado tiver nome que o outro não tem.
 
 ## Para criar uma skin nova
 
@@ -43,7 +45,7 @@ Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada a
 2. Rode `npx vitest run apps/web/test/skins`. Os testes conferem o validador e a legibilidade:
    - temas: o contraste do papel com a pauta, o grafite e a mesa fica a até 10% do contraste do Caderno, e anotações, pincéis e HUD mantêm pelo menos 95% do contraste do Caderno;
    - Borrachas: corpo entre 1,5:1 e 1,95:1 de contraste com o papel de cada tema, capa com contraste parecido com o da Clássica, e capa e farelo longe do vermelho de perigo;
-   - boneco: o cachecol continua visível em todos os papéis.
+   - boneco: o cachecol continua visível em todos os papéis, a cabeça se destaca da folha pautada de cada tema pelo menos como a do Rabisco no Caderno (1,044:1), e nenhum acessório fica na faixa entre traço e peça (entre 0,04 e 0,09).
 3. Abra as fases de cada capítulo com a skin equipada e confira as anotações, os perigos e a tinta.
 
 ## Posse
@@ -66,7 +68,7 @@ npm run criar-codigo -- --lote teste-04 --pacote espaco --quantidade 3 --ate 202
 
 O script mostra os códigos uma única vez (guarde fora do repositório) e a linha para colar na lista `LOTES` de `apps/web/src/skins/codigos.js`. Use nomes de lote neutros, sem nome de pessoa.
 
-Para cancelar um lote, acrescente `revogado: true` nele. Quem resgatou perde as skins daquele lote, e o código passa a responder "Esse código não vale mais.". Quando a data `ate` passa, acontece o mesmo e o código responde "Esse código venceu.". Os lotes `teste-01` a `teste-03` valem até 17/01/2027.
+Para cancelar um lote, acrescente `revogado: true` nele. Quem resgatou perde as skins daquele lote, e o código passa a responder "Esse código não vale mais.". Quando a data `ate` passa, acontece o mesmo e o código responde "Esse código venceu.". Os lotes `teste-01` a `teste-03` liberam o Espaço e valem até 17/01/2027. O `teste-04` libera o Férias e vale até 31/01/2027.
 
 O resgate usa `crypto.subtle`, que o navegador só libera em https ou em localhost. Em outro endereço a folha avisa que precisa do endereço oficial do jogo.
 

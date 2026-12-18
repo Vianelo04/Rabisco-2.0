@@ -72,14 +72,14 @@ describe("resgate", () => {
 
   async function cenario() {
     const ativo = await loteDeTeste("lote-a", { pacotes: ["espaco"] });
-    const tudo = await loteDeTeste("lote-b", { tudo: true });
+    const pacote = await loteDeTeste("lote-b", { pacotes: ["espaco"] });
     const avulso = await loteDeTeste("lote-c", { skins: ["meteoro"] });
     const revogado = await loteDeTeste("lote-d", { pacotes: ["espaco"] }, { revogado: true });
     const vencido = await loteDeTeste("lote-e", { pacotes: ["espaco"] }, { ate: "2026-12-01" });
-    const lotes = [ativo, tudo, avulso, revogado, vencido].map((l) => l.lote);
+    const lotes = [ativo, pacote, avulso, revogado, vencido].map((l) => l.lote);
     const colecao = criarColecao({ armazenamento: armazenamentoFalso(), lotes, relogio: () => HOJE });
     const resgatar = (texto, extra = {}) => resgatarCodigo(texto, { colecao, lotes, agora: HOJE, ...extra });
-    return { ativo, tudo, avulso, revogado, vencido, colecao, resgatar };
+    return { ativo, pacote, avulso, revogado, vencido, colecao, resgatar };
   }
 
   it("dá as mensagens de vazio, formato e https", async () => {
@@ -114,12 +114,12 @@ describe("resgate", () => {
   });
 
   it("um lote já resgatado libera o que faltar", async () => {
-    const { resgatar, avulso, tudo, colecao } = await cenario();
+    const { resgatar, avulso, pacote, colecao } = await cenario();
     expect((await resgatar(avulso.codigos[0])).novas).toEqual(["meteoro"]);
-    const r = await resgatar(tudo.codigos[0]);
+    const r = await resgatar(pacote.codigos[0]);
     expect(r.novas).toEqual(["astronauta", "estrelas"]);
     colecao.estado.posse = {};
-    const de_novo = await resgatar(tudo.codigos[1]);
+    const de_novo = await resgatar(pacote.codigos[1]);
     expect(de_novo.ok).toBe(true);
     expect(de_novo.novas).toEqual(ESPACO);
   });
