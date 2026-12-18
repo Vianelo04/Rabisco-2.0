@@ -1,5 +1,6 @@
 import { DynamicTexture, StandardMaterial, Color3, Texture } from "@babylonjs/core";
 import { TEMA_PADRAO } from "../skins/catalogo.js";
+import { carimbar, concha, folha, onda, pegada } from "./carimbos.js";
 
 export const CORES = {
   papel: "#fbf7ea",
@@ -59,12 +60,7 @@ function estrela(ctx, x, y, raio) {
   ctx.fill();
 }
 
-export function desenharMarcaDagua(ctx, tam, tema) {
-  const marca = tema.marcaDagua;
-  if (!marca) return;
-  ctx.save();
-  ctx.globalAlpha = Math.min(marca.opacidade, 0.08);
-  ctx.fillStyle = tema.margem;
+function estrelasEPlaneta(ctx, tam) {
   for (const [x, y, r] of ESTRELAS_DA_MARCA) estrela(ctx, (x * tam) / 1024, (y * tam) / 1024, (r * tam) / 1024);
   const cx = tam * 0.7;
   const cy = tam * 0.34;
@@ -82,6 +78,30 @@ export function desenharMarcaDagua(ctx, tam, tema) {
     ctx.ellipse(cx, cy, rx, ry, giro, 0, Math.PI * 2, inverso);
   }
   ctx.fill();
+}
+
+function marcaCarimbada(forma, escala, giro) {
+  return (ctx, tam, cor) => {
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = tam * 0.004;
+    carimbar(ctx, { largura: tam, altura: tam, passo: [tam / 4, tam / 4], inicio: [tam / 8, tam / 8], giro }, forma(tam * escala));
+  };
+}
+
+export const MARCAS_DAGUA = {
+  estrelas: estrelasEPlaneta,
+  conchas: marcaCarimbada(concha, 0.045, 0.35),
+  folhas: marcaCarimbada(folha, 0.05, 0.6),
+};
+
+export function desenharMarcaDagua(ctx, tam, tema) {
+  const marca = tema.marcaDagua;
+  const desenho = marca && MARCAS_DAGUA[marca.desenho];
+  if (!desenho) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(marca.opacidade, 0.08);
+  ctx.fillStyle = tema.margem;
+  desenho(ctx, tam, tema.margem);
   ctx.restore();
 }
 
@@ -210,7 +230,21 @@ export function desenharRasgo(ctx, largura, altura, tema = TEMA_PADRAO.visual) {
   ctx.closePath();
   ctx.fill();
 
-  if (tema.veio === "estrelas") {
+  (VEIOS_DA_MESA[tema.veio] ?? VEIOS_DA_MESA.madeira)(ctx, largura, altura, borda);
+}
+
+export const VEIOS_DA_MESA = {
+  madeira(ctx, largura, altura, borda) {
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 3;
+    for (let y = borda + 40; y < altura; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.bezierCurveTo(largura * 0.3, y + 8, largura * 0.6, y - 8, largura - 20, y + 4);
+      ctx.stroke();
+    }
+  },
+  estrelas(ctx, largura, altura, borda) {
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     for (let y = borda + 40; y < altura; y += 34) {
       for (let x = 24 + Math.random() * 30; x < largura - 20; x += 60 + Math.random() * 70) {
@@ -219,18 +253,17 @@ export function desenharRasgo(ctx, largura, altura, tema = TEMA_PADRAO.visual) {
         ctx.fill();
       }
     }
-    return;
-  }
-
-  ctx.strokeStyle = "rgba(0,0,0,0.18)";
-  ctx.lineWidth = 3;
-  for (let y = borda + 40; y < altura; y += 34) {
-    ctx.beginPath();
-    ctx.moveTo(20, y);
-    ctx.bezierCurveTo(largura * 0.3, y + 8, largura * 0.6, y - 8, largura - 20, y + 4);
-    ctx.stroke();
-  }
-}
+  },
+  ondas(ctx, largura, altura, borda) {
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 3;
+    carimbar(ctx, { largura: largura - 30, altura, passo: [84, 46], inicio: [40, borda + 44] }, onda(9));
+  },
+  pegadas(ctx, largura, altura, borda) {
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    carimbar(ctx, { largura: largura - 24, altura, passo: [96, 68], inicio: [40, borda + 50], giro: 0.35 }, pegada(11));
+  },
+};
 
 export function desenharDoodle(tipo, cor = CORES.tinta, opacidade = 0.55) {
   if (DOODLES_COLORIDOS[tipo]) return DOODLES_COLORIDOS[tipo];

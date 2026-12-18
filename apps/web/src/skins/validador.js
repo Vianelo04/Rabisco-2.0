@@ -24,8 +24,8 @@ const MEDIDAS = {
 };
 
 const CHAVES_DO_ACESSORIO = ["forma", "cor", "posicao", "rotacao", "medidas"];
-const VEIOS = ["madeira", "estrelas"];
-const DESENHOS_DE_MARCA = ["estrelas"];
+export const VEIOS = ["madeira", "estrelas", "ondas", "pegadas"];
+export const DESENHOS_DE_MARCA = ["estrelas", "conchas", "folhas"];
 const OPACIDADE_MAXIMA = 0.08;
 
 const ehCor = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
