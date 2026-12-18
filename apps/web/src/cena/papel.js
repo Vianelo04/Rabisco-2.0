@@ -70,6 +70,56 @@ export function texturaQuadriculada(scene) {
   return tex;
 }
 
+export function texturaProva(scene) {
+  const tam = 1024;
+  const tex = novaTextura("prova", tam, tam, scene);
+  const ctx = tex.getContext();
+  ctx.fillStyle = "#fefdf8";
+  ctx.fillRect(0, 0, tam, tam);
+  granular(ctx, tam, tam, 4000, "#000");
+  ctx.strokeStyle = "#b8c8d8";
+  ctx.lineWidth = 2;
+  for (let y = 32; y < tam; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(tam, y);
+    ctx.stroke();
+  }
+  tex.update();
+  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+  return tex;
+}
+
+export function desenharCarimbo(linhas, cor = "#d64545") {
+  return (ctx, largura, altura) => {
+    const borda = Math.min(largura, altura) * 0.05;
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = cor;
+    ctx.fillStyle = cor;
+    ctx.lineWidth = borda;
+    ctx.strokeRect(borda, borda, largura - 2 * borda, altura - 2 * borda);
+    ctx.lineWidth = borda * 0.35;
+    ctx.strokeRect(borda * 2.3, borda * 2.3, largura - 4.6 * borda, altura - 4.6 * borda);
+    const tamanho = Math.min(
+      (altura - 7 * borda) / (linhas.length * 1.1),
+      (largura - 7 * borda) / (Math.max(...linhas.map((l) => l.length)) * 0.5)
+    );
+    ctx.font = `bold ${tamanho}px ${FONTE}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const alturaLinha = tamanho * 1.05;
+    const inicio = altura / 2 - ((linhas.length - 1) * alturaLinha) / 2;
+    linhas.forEach((l, i) => ctx.fillText(l, largura / 2, inicio + i * alturaLinha));
+    ctx.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 420; i++) {
+      ctx.globalAlpha = Math.random() * 0.6;
+      ctx.fillRect(Math.random() * largura, Math.random() * altura, 2 + Math.random() * 7, 2 + Math.random() * 4);
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  };
+}
+
 export function materialPapel(scene, nome, textura, uEscala = 1, vEscala = 1) {
   const mat = new StandardMaterial(nome, scene);
   const tex = textura;

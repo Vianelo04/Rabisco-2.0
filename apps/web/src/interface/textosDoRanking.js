@@ -1,8 +1,9 @@
-import { bandeiraDoPais, listarPaises, nomeDoPais } from "@rabisco/compartilhado";
+import { bandeiraDoPais, ehFaseEmTeste, listarPaises, nomeDoPais } from "@rabisco/compartilhado";
 import { formatarMilissegundos, formatarTempoPreciso } from "../nucleo/tempo.js";
 import { nomeDaFase } from "../app/fluxo.js";
 
 export const AVISO_OFFLINE = "ranking offline";
+export const AVISO_EM_TESTE = "fase em teste: fica fora do ranking por enquanto, o tempo fica salvo neste aparelho";
 
 export function formatarPosicao(posicao) {
   return Number.isInteger(posicao) && posicao > 0 ? `${posicao}º` : "—";
@@ -68,7 +69,8 @@ export function textoDoRecordeLocal({ novo, recorde }) {
   return recorde == null ? "" : `seu recorde: ${formatarTempoPreciso(recorde)}`;
 }
 
-export function resumoDoRanking({ configurada, jogador, resultado }) {
+export function resumoDoRanking({ configurada, jogador, resultado, emTeste = false }) {
+  if (emTeste) return { tipo: "em_teste", texto: AVISO_EM_TESTE };
   if (!configurada) return { tipo: "offline", texto: AVISO_OFFLINE };
   if (!resultado && !jogador) return { tipo: "sem_perfil", texto: "", oferecerPerfil: true };
   if (!resultado) return { tipo: "proxima", texto: "perfil pronto! seus próximos tempos entram no ranking" };
@@ -86,6 +88,10 @@ export function resumoDoRanking({ configurada, jogador, resultado }) {
       : `seu melhor no ranking: ${formatarMilissegundos(resultado.melhorTempoMs)}`,
     novoRecorde: Boolean(resultado.novoRecordePessoal),
   };
+}
+
+export function fasesDoRanking(fases) {
+  return fases.filter((def) => !ehFaseEmTeste(def.id));
 }
 
 export function gruposDeFases(fases, capitulos) {

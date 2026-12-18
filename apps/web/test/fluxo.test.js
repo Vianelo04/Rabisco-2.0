@@ -13,6 +13,7 @@ import {
   textoDaVitoria,
 } from "../src/app/fluxo.js";
 import { CAPITULOS, FASES } from "../src/fases/index.js";
+import { MECANICAS, mecanicaDoCapitulo } from "../src/mecanicas/index.js";
 
 const CAPS = [
   { id: "materias", titulo: "O Caderno de Matérias" },
@@ -94,6 +95,17 @@ describe("capítulos do jogo", () => {
       expect(Array.isArray(capitulo.historia) && capitulo.historia.length > 0).toBe(true);
       expect(capitulo.fases.length).toBeGreaterThan(0);
     }
+  });
+
+  it("mostra no menu a mecânica de cada capítulo, com nome e descrição", () => {
+    for (const capitulo of CAPITULOS) {
+      expect(MECANICAS[capitulo.mecanica]).toBeDefined();
+      const noMenu = mecanicaDoCapitulo(capitulo);
+      expect(typeof noMenu.nome).toBe("string");
+      expect(noMenu.descricao.length).toBeGreaterThan(10);
+    }
+    expect(mecanicaDoCapitulo(CAPITULOS.find((c) => c.id === "prova")).nome).toBe("Marcar a resposta");
+    expect(mecanicaDoCapitulo({ mecanica: "giz" })).toBe(MECANICAS.giz);
   });
 
   it("as fases de um capítulo ficam juntas na lista achatada", () => {

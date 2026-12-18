@@ -13,6 +13,7 @@ import {
   texturaPautada,
   texturaQuadriculada,
   texturaLisa,
+  texturaProva,
   materialPapel,
   materialTinta,
   materialDeCanvas,
@@ -26,7 +27,7 @@ import {
 const FUNDO_DO_MUNDO = -16;
 const PROFUNDIDADE = 2.2;
 
-const TEXTURAS_DE_PAPEL = { pautada: texturaPautada, quadriculada: texturaQuadriculada, lisa: texturaLisa };
+const TEXTURAS_DE_PAPEL = { pautada: texturaPautada, quadriculada: texturaQuadriculada, lisa: texturaLisa, prova: texturaProva };
 
 export function construirFase(def, ctx) {
   const { scene, sombras, brilho } = ctx;

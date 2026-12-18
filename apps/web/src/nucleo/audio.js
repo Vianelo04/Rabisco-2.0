@@ -83,9 +83,9 @@ export class Audio {
     osc.stop(t + dur + 0.02);
   }
 
-  _chiado(dur, { vol = 0.2, freq = 2000, q = 1, tipo = "bandpass" } = {}) {
+  _chiado(dur, { vol = 0.2, freq = 2000, q = 1, tipo = "bandpass", atraso = 0 } = {}) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
+    const t = this.ctx.currentTime + atraso;
     const fonte = this.ctx.createBufferSource();
     fonte.buffer = this.ruido;
     const filtro = this.ctx.createBiquadFilter();
@@ -167,6 +167,36 @@ export class Audio {
   clique() {
     this._tom(920, 0.05, { tipo: "triangle", vol: 0.08 });
     this._chiado(0.035, { vol: 0.07, freq: 3600, q: 1.2 });
+  }
+
+  tecTec() {
+    this._tom(1500, 0.03, { tipo: "square", vol: 0.05 });
+    this._chiado(0.025, { vol: 0.12, freq: 4200, q: 1.5 });
+    this._tom(1250, 0.03, { tipo: "square", vol: 0.045, atraso: 0.085 });
+    this._chiado(0.025, { vol: 0.1, freq: 3800, q: 1.5, atraso: 0.085 });
+  }
+
+  nhac() {
+    this._chiado(0.05, { vol: 0.32, freq: 900, q: 1.4 });
+    this._tom(240, 0.09, { tipo: "square", ate: 110, vol: 0.09 });
+    this._chiado(0.04, { vol: 0.2, freq: 1700, q: 1.2, atraso: 0.07 });
+  }
+
+  plop() {
+    this._tom(540, 0.14, { tipo: "sine", ate: 170, vol: 0.2 });
+    this._chiado(0.03, { vol: 0.06, freq: 700, tipo: "lowpass" });
+  }
+
+  sinalDaEscola() {
+    [880, 660, 880, 660, 880].forEach((f, i) => this._tom(f, 0.13, { tipo: "triangle", vol: 0.12, atraso: i * 0.15 }));
+  }
+
+  vitoriaCurta() {
+    [523, 659, 784].forEach((f, i) => this._tom(f, i === 2 ? 0.35 : 0.12, { tipo: "triangle", vol: 0.13, atraso: i * 0.1 }));
+  }
+
+  acordeSuave() {
+    [261.63, 329.63, 392, 523.25].forEach((f, i) => this._tom(f, 1.1, { tipo: "sine", vol: 0.07, atraso: i * 0.05 }));
   }
 
   folhear() {

@@ -1,4 +1,5 @@
 import { Scene, Vector3, Color4, HavokPlugin, GlowLayer } from "@babylonjs/core";
+import { ehFaseEmTeste } from "@rabisco/compartilhado";
 
 import { Efeitos } from "./efeitos.js";
 import { Hud } from "../interface/hud.js";
@@ -161,6 +162,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     acaoPrincipal = recomecar;
   }
 
+  const emTeste = ehFaseEmTeste(def.id);
   let tentativa = null;
   let pendente = null;
   let acaoDoRanking = null;
@@ -168,7 +170,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
 
   function comecarTentativa() {
     rodada++;
-    tentativa = estaDisponivel() && jogadorAtual() ? iniciarPartida(def.id, dif.id) : null;
+    tentativa = !emTeste && estaDisponivel() && jogadorAtual() ? iniciarPartida(def.id, dif.id) : null;
     pendente = null;
   }
 
@@ -192,7 +194,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
 
   function mostrarRanking(resultado) {
     if (scene.isDisposed) return;
-    const resumo = resumoDoRanking({ configurada: estaDisponivel(), jogador: jogadorAtual(), resultado });
+    const resumo = resumoDoRanking({ configurada: estaDisponivel(), jogador: jogadorAtual(), resultado, emTeste });
     const podeReenviar = resultado && !resultado.disponivel && pendente?.partidaId && estaDisponivel();
     acaoDoRanking = resumo.oferecerPerfil ? entrarNoRanking : podeReenviar ? reenviar : null;
     hud.definirRanking({
@@ -234,12 +236,12 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     const estaRodada = rodada;
     const comTentativa = Boolean(tentativa);
     if (comTentativa) hud.definirRanking({ texto: "enviando seu tempo para o ranking..." });
-    else if (estaDisponivel()) hud.definirRanking({});
+    else if (estaDisponivel() && !emTeste) hud.definirRanking({});
     else mostrarRanking(null);
     registrarVitoria(tempoMs).then((resultado) => {
       if (resultado && estaRodada === rodada) mostrarRanking(resultado);
     });
-    if (!comTentativa && estaDisponivel()) {
+    if (!comTentativa && !emTeste && estaDisponivel()) {
       verificarConexao().then((conexao) => {
         if (estaRodada === rodada) mostrarRanking(conexao.disponivel ? null : conexao);
       });
@@ -260,7 +262,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
         recorde: textoDoRecordeLocal({ novo: novoRecorde, recorde: progresso.recorde(def.id, dif.id) }),
         botao: rotuloDaProxima(destinoDaProxima(FASES, indice)),
         comDeNovo: true,
-        comRanking: true,
+        comRanking: !emTeste,
       });
       acaoPrincipal = acoes.proxima;
     });

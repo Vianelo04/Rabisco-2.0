@@ -3,8 +3,8 @@ import { texto, botao, aoAcionar, FONTE_GUI } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { formatarTempoPreciso } from "../../nucleo/tempo.js";
-import { obterMecanica } from "../../mecanicas/index.js";
-import { destinoAoJogar, nomeDaFase } from "../../app/fluxo.js";
+import { mecanicaDoCapitulo } from "../../mecanicas/index.js";
+import { aberturaConcluida, destinoAoJogar, nomeDaFase } from "../../app/fluxo.js";
 import { quebrarLinhas, medidorDeTexto } from "../texto.js";
 
 const LARGURA = 720;
@@ -54,7 +54,18 @@ function linhaDeFase(cor) {
   return { b, nome, sub, icone };
 }
 
-export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulos, fases, progresso, alturaDoPainel, abrirRanking }) {
+export function montarTelaCapitulo({
+  novaTela,
+  navegaveis,
+  mostrar,
+  ir,
+  capitulos,
+  fases,
+  progresso,
+  alturaDoPainel,
+  abrirRanking,
+  tocarCena,
+}) {
   const medir = medidorDeTexto(`"${FONTE_GUI}"`);
   const tela = novaTela("capitulo");
   const cabecalho = texto("", 28, CORES.tinta);
@@ -85,7 +96,11 @@ export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulo
   const opcoesRodape = { largura: 230, altura: 64, fundo: "#ffffff", tamanho: 30 };
   const voltar = aoAcionar(botao("voltarCapitulo", "← capítulos", opcoesRodape), () => mostrar("capitulos"));
   const ranking = aoAcionar(botao("rankingCapitulo", "ranking", { ...opcoesRodape, largura: 200 }), () => abrirRanking(atual?.rankingFase));
-  for (const b of [voltar, ranking]) {
+  const rever = aoAcionar(botao("reverCapitulo", "rever a história", { ...opcoesRodape, largura: 270 }), () => {
+    const cena = atual?.capitulo.animacao;
+    if (cena) tocarCena(cena, () => mostrar("capitulo"));
+  });
+  for (const b of [voltar, ranking, rever]) {
     b.paddingLeft = b.paddingRight = "10px";
     rodape.addControl(b);
   }
@@ -94,7 +109,7 @@ export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulo
 
   function montarHistoria(capitulo, altura) {
     esquerda.clearControls();
-    const mecanica = obterMecanica(capitulo.mecanica);
+    const mecanica = mecanicaDoCapitulo(capitulo);
     for (let tamanho = 23; tamanho >= 15; tamanho--) {
       const historia = capitulo.historia.flatMap((l) => quebrarLinhas(l, COLUNA_ESQUERDA - 6, medir(tamanho)));
       const descricao = quebrarLinhas(mecanica.descricao ?? "", COLUNA_ESQUERDA - 6, medir(tamanho - 1));
@@ -142,7 +157,7 @@ export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulo
       linha.icone.text = liberada ? "▶" : "🔒";
       linha.b.alpha = liberada ? 1 : 0.5;
       aoAcionar(linha.b, () => {
-        if (liberada) ir(destinoAoJogar(fases, indice, (id) => progresso.aberturaVista(id)));
+        if (liberada) ir(destinoAoJogar(fases, indice, aberturaConcluida(capitulos, progresso)));
       });
       direita.addControl(linha.b);
       return { ...linha, liberada, indice };
@@ -167,14 +182,18 @@ export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulo
     const { linhas, altura: alturaFases } = montarFases(capitulo, resumo, altura);
     corpo.height = `${Math.min(altura, Math.max(alturaHistoria, alturaFases) + 8)}px`;
     const proxima = linhas.find((l) => l.indice === resumo.proxima);
-    atual = { capitulo, linhas, proxima, rankingFase: fases[resumo.proxima ?? linhas[0]?.indice]?.id };
+    const comCena = Boolean(capitulo.animacao);
+    rever.isVisible = comCena;
+    voltar.widthInPixels = comCena ? 200 : opcoesRodape.largura;
+    ranking.widthInPixels = comCena ? 160 : 200;
+    atual = { capitulo, linhas, proxima, comCena, rankingFase: fases[resumo.proxima ?? linhas[0]?.indice]?.id };
   }
 
   navegaveis.capitulo = () => {
     construir();
     const liberadas = atual.linhas.filter((l) => l.liberada).map((l) => l.b);
     return {
-      botoes: [...liberadas, voltar, ranking],
+      botoes: [...liberadas, voltar, ranking, ...(atual.comCena ? [rever] : [])],
       inicial: Math.max(0, liberadas.indexOf(atual.proxima?.b)),
       voltar: () => mostrar("capitulos"),
     };

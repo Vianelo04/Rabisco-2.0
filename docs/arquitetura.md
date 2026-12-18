@@ -40,6 +40,10 @@ O laço usa um passo por quadro limitado a 1/20 s (`PASSO_MAXIMO` em `nucleo/reg
 
 `fases/capitulos.js` lista os capítulos em ordem. Cada capítulo tem `id`, `numero`, `titulo`, `historia` (linhas de texto), `mecanica` (id em `mecanicas/index.js`), `cor` e `fases`. `fases/index.js` achata tudo em `FASES`, copiando `capitulo` e `mecanica` para cada fase.
 
+## Animações
+
+Cenas de folioscópio são dados em `animacoes/cenas/`, desenhadas pelo kit 2D (`animacoes/kit.js`) e tocadas por `animacoes/tocador.js` num `<canvas>` DOM sobre o jogo, só no menu. A marca de cena vista fica em `aberturas` no progresso. Detalhes em `docs/animacoes.md`.
+
 ## Mecânicas
 
 Hoje são quatro, uma por capítulo: `caneta` (traço fixo), `elastica` (marca-texto que quica, `docs/capitulos/capitulo2.md`), `vento` (correntes de ar bloqueadas pelos traços, `docs/capitulos/capitulo3.md`) e `giz` (traço dinâmico que pesa e aperta botões, `docs/capitulos/capitulo4.md`).

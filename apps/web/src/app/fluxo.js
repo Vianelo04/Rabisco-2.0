@@ -26,6 +26,14 @@ export function destinoDaProxima(fases, indice) {
   return { tela: "partida", fase: indice + 1 };
 }
 
+export function aberturaConcluida(capitulos, progresso) {
+  return (capituloId) => {
+    if (!progresso.aberturaVista(capituloId)) return false;
+    const cena = capitulos.find((c) => c.id === capituloId)?.animacao;
+    return !cena || progresso.cenaVista(cena);
+  };
+}
+
 export function destinoAoJogar(fases, indice, aberturaVista) {
   const def = fases[indice];
   if (!def) return { tela: "capitulos" };

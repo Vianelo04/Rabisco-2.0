@@ -2,7 +2,7 @@ import { bandeiraDoPais } from "@rabisco/compartilhado";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { formatarTempoPreciso } from "../../nucleo/tempo.js";
 import { buscarRanking, estaDisponivel, jogadorAtual, meusRecordes, paisSugerido } from "../../servicos/ranking.js";
-import { estadoDaLista, gruposDeFases, opcoesDePaises, tabelaDeRecordes } from "../textosDoRanking.js";
+import { estadoDaLista, fasesDoRanking, gruposDeFases, opcoesDePaises, tabelaDeRecordes } from "../textosDoRanking.js";
 import { abrirFolha, botaoDaFolha, elemento } from "./folha.js";
 import { abrirPerfil } from "./folhaPerfil.js";
 
@@ -28,7 +28,8 @@ function linhaDaLista(lista, linha) {
   elemento("span", "ranking-tempo", li, linha.tempo);
 }
 
-export function abrirRanking({ fases, capitulos, faseId, dificuldade, aba, recordeLocal, aoFechar }) {
+export function abrirRanking({ fases: todas, capitulos, faseId, dificuldade, aba, recordeLocal, aoFechar }) {
+  const fases = fasesDoRanking(todas);
   const online = estaDisponivel();
   const estado = {
     faseId: fases.some((f) => f.id === faseId) ? faseId : fases[0]?.id,
