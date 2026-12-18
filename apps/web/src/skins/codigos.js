@@ -31,7 +31,7 @@ export const LOTES = [
       "fab0811817621c1ea3071a4f14aa14367340c453262216448f526825acbbc178",
       "9d7656fd01809802e253e5f097e2f4e9d6c3659668e8a429b3909e9a04074bb8",
     ],
-    libera: { tudo: true },
+    libera: { pacotes: ["espaco"] },
     ate: "2027-01-17",
   },
 ];

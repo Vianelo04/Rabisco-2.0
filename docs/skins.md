@@ -56,7 +56,7 @@ O que está salvo em `rabisco-skins-v1` fica só neste navegador. Não há conta
 
 Formato: `RABISCO-XXXX-XXXX`, com letras e números que não se confundem (sem 0, O, 1, I e L). O jogador pode digitar com espaços, traços ou letras minúsculas.
 
-O repositório é público, então **os códigos em texto nunca entram nele**. `codigos.js` guarda só o hash PBKDF2-SHA-256 (100 mil iterações) de cada código, com um sal sorteado por lote. Cada lote diz o que libera (`pacotes`, `skins` ou `tudo`) e até quando vale (`ate`, obrigatório). No máximo 5 lotes ativos ao mesmo tempo (o teste de `codigos.js` falha se passar disso).
+O repositório é público, então **os códigos em texto nunca entram nele**. `codigos.js` guarda só o hash PBKDF2-SHA-256 (100 mil iterações) de cada código, com um sal sorteado por lote. Cada lote diz o que libera (`pacotes` ou `skins`) e até quando vale (`ate`, obrigatório). No máximo 5 lotes ativos ao mesmo tempo (o teste de `codigos.js` falha se passar disso). O script ainda aceita `--tudo`, mas nenhum lote do jogo pode usar: um código antigo liberaria de graça todo pacote novo, e o teste falha se algum lote tiver `tudo`.
 
 Para criar um lote:
 

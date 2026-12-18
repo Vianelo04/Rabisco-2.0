@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SKINS } from "../../src/skins/catalogo.js";
+import { SKINS, skinPorId } from "../../src/skins/catalogo.js";
 import { LIMITE_DE_LOTES_ATIVOS, LOTES, lotesAtivos, situacaoDoLote, skinsDoLote } from "../../src/skins/codigos.js";
 import {
   ALFABETO,
@@ -167,7 +167,15 @@ describe("tabela de códigos do jogo", () => {
         SKINS
       )
     ).toEqual(["astronauta", "meteoro", "estrelas"]);
-    expect(LOTES.find((l) => l.lote === "teste-03").libera).toEqual({ tudo: true });
+    expect(LOTES.find((l) => l.lote === "teste-03").libera).toEqual({ pacotes: ["espaco"] });
+  });
+
+  it("nenhum lote do jogo libera tudo, então um pacote novo não sai de graça com código antigo", () => {
+    const novo = { ...skinPorId("astronauta"), id: "pacote-novo-boneco", pacote: "pacote-novo" };
+    for (const lote of LOTES) {
+      expect(lote.libera.tudo).toBeUndefined();
+      expect(skinsDoLote(lote, [...SKINS, novo])).not.toContain("pacote-novo-boneco");
+    }
   });
 });
 
