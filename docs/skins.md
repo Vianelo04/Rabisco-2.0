@@ -1,0 +1,89 @@
+# Skins do Rabisco 2.0
+
+Skins mudam só a aparência do boneco, da Borracha e do caderno de cada fase. Física, colisões, tinta, tempo e ranking são os mesmos com qualquer skin. Sem nenhuma skin equipada, o jogo fica idêntico ao que era antes delas.
+
+## Onde fica cada coisa
+
+```
+apps/web/src/skins/
+  catalogo.js        categorias, pacotes e skins (o padrão grátis de cada categoria e as pagas)
+  validador.js       regras que toda skin precisa cumprir (só chaves visuais, cores, medidas e envelope)
+  contraste.js       contas de luminância e contraste usadas nos testes de legibilidade
+  colecao.js         posse, skins equipadas e códigos resgatados, salvos em rabisco-skins-v1
+  visual.js          resolve a aparência em uso (cai no padrão se a skin não for do jogador)
+  hashDoCodigo.js    formato dos códigos e hash PBKDF2
+  codigos.js         lotes de códigos (só hashes) e validade
+  resgate.js         fluxo de resgate e mensagens
+  loja.js            interface da loja e aviso do pacote
+  lojas/nenhuma.js   loja da versão online: não vende nada
+apps/web/src/interface/folhas/folhaSkins.js   folha de skins aberta pela capa
+apps/web/src/interface/textosDasSkins.js      abas, cartões e estados da folha
+scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
+```
+
+`app/aplicacao.js` passa `visualDaColecao(colecao)` para a partida. O boneco (`jogo/boneco.js`), a Borracha (`jogo/borracha.js`) e o papel, os rasgos, a mesa e a viragem da página (`cena/papel.js`, `fases/construtor.js`) leem as cores desse objeto. Uma skin equipada vale a partir da próxima fase aberta.
+
+## Catálogo
+
+| categoria  | padrão grátis     | pacote Espaço        |
+| ---------- | ----------------- | -------------------- |
+| personagem | Rabisco           | Astronauta           |
+| borracha   | Borracha Clássica | Borracha Meteoro     |
+| tema       | Caderno           | Caderno das Estrelas |
+
+Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada além disso. O validador recusa qualquer chave que não seja visual, então uma skin nunca consegue mexer em regra de jogo.
+
+- **Personagem**: `cabeca`, `cachecol` e `acessorios`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro` ou `toro`) com cor, posição, rotação e medidas. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão.
+- **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta).
+- **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa (`madeira` ou `estrelas`) e uma marca-d'água opcional com opacidade de no máximo 0,08.
+
+## Para criar uma skin nova
+
+1. Acrescente a skin em `catalogo.js` (e o pacote em `PACOTES`, se for um pacote novo).
+2. Rode `npx vitest run apps/web/test/skins`. Os testes conferem o validador e a legibilidade:
+   - temas: o contraste do papel com a pauta, o grafite e a mesa fica a até 10% do contraste do Caderno, e anotações, pincéis e HUD mantêm pelo menos 95% do contraste do Caderno;
+   - Borrachas: corpo entre 1,5:1 e 1,95:1 de contraste com o papel de cada tema, capa com contraste parecido com o da Clássica, e capa e farelo longe do vermelho de perigo;
+   - boneco: o cachecol continua visível em todos os papéis.
+3. Abra as fases de cada capítulo com a skin equipada e confira as anotações, os perigos e a tinta.
+
+## Posse
+
+A coleção guarda, para cada skin paga, de onde ela veio: `codigo` (resgate de código de teste) ou `loja` (compra numa loja de verdade, no futuro). As grátis são de todo mundo. `fonteDaPosse` ignora uma posse de código cujo lote venceu, foi revogado ou não existe mais, e uma skin equipada que deixou de ser do jogador volta para o padrão sem erro.
+
+O que está salvo em `rabisco-skins-v1` fica só neste navegador. Não há conta nem posse no servidor por enquanto.
+
+## Códigos de teste
+
+Formato: `RABISCO-XXXX-XXXX`, com letras e números que não se confundem (sem 0, O, 1, I e L). O jogador pode digitar com espaços, traços ou letras minúsculas.
+
+O repositório é público, então **os códigos em texto nunca entram nele**. `codigos.js` guarda só o hash PBKDF2-SHA-256 (100 mil iterações) de cada código, com um sal sorteado por lote. Cada lote diz o que libera (`pacotes`, `skins` ou `tudo`) e até quando vale (`ate`, obrigatório). No máximo 5 lotes ativos ao mesmo tempo (o teste de `codigos.js` falha se passar disso).
+
+Para criar um lote:
+
+```
+npm run criar-codigo -- --lote teste-04 --pacote espaco --quantidade 3 --ate 2027-02-28
+```
+
+O script mostra os códigos uma única vez (guarde fora do repositório) e a linha para colar na lista `LOTES` de `apps/web/src/skins/codigos.js`. Use nomes de lote neutros, sem nome de pessoa.
+
+Para cancelar um lote, acrescente `revogado: true` nele. Quem resgatou perde as skins daquele lote, e o código passa a responder "Esse código não vale mais.". Quando a data `ate` passa, acontece o mesmo e o código responde "Esse código venceu.". Os lotes `teste-01` a `teste-03` valem até 17/01/2027.
+
+O resgate usa `crypto.subtle`, que o navegador só libera em https ou em localhost. Em outro endereço a folha avisa que precisa do endereço oficial do jogo.
+
+### Limite conhecido
+
+Tudo roda no navegador. Quem abrir as ferramentas do navegador consegue editar `rabisco-skins-v1` e liberar qualquer skin à força. Para skins que só mudam a aparência isso não afeta ninguém além da própria pessoa, e foi aceito para a fase de testes. Quando houver venda de verdade, a posse paga precisa ser conferida por quem vende (a loja ou um servidor).
+
+## Loja e Steam
+
+A versão online usa a loja `nenhuma` (`lojas/nenhuma.js`): `vende` é falso, então a folha mostra "à venda em breve" e só aceita códigos. Uma loja é qualquer objeto com:
+
+```
+{ id, vende, possuiPacote(idDoPacote), abrirCompra(idDoPacote), atualizarPosse() }
+```
+
+`criarLoja` confere esse formato e cai na loja `nenhuma` se faltar algo. O catálogo não sabe nada de loja: o mapa entre pacote e produto da loja fica dentro do adaptador.
+
+Para a versão da Steam, a ideia é um adaptador `lojas/steam.js` com um mapa como `{ espaco: <AppID da DLC> }`. A Steam exige que o que é vendido dentro do jogo use o pagamento dela, então cada pacote vira uma DLC. Pela documentação do Steamworks, `possuiPacote` consultaria `BIsDlcInstalled` e `abrirCompra` abriria a página da DLC na sobreposição da Steam. Isso ainda é hipótese: precisa ser conferido quando o jogo tiver página na Steam e a biblioteca escolhida para ligar o jogo a ela.
+
+Skins liberadas por código de teste não passam para a Steam. Elas valem só no navegador em que foram resgatadas.
