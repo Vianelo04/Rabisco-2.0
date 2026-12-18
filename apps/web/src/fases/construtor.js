@@ -22,6 +22,7 @@ import {
   CORES,
   TAMANHO_AZULEJO,
 } from "../cena/papel.js";
+import { TEMA_PADRAO } from "../skins/catalogo.js";
 
 const FUNDO_DO_MUNDO = -16;
 const PROFUNDIDADE = 2.2;
@@ -30,6 +31,7 @@ const TEXTURAS_DE_PAPEL = { pautada: texturaPautada, quadriculada: texturaQuadri
 
 export function construirFase(def, ctx) {
   const { scene, sombras, brilho } = ctx;
+  const tema = ctx.tema ?? TEMA_PADRAO.visual;
   const raiz = new TransformNode("fase-" + def.id, scene);
   ctx.raiz = raiz;
 
@@ -44,7 +46,7 @@ export function construirFase(def, ctx) {
   folha.material = materialPapel(
     scene,
     "matFolha",
-    (TEXTURAS_DE_PAPEL[def.papel] ?? texturaPautada)(scene),
+    (TEXTURAS_DE_PAPEL[def.papel] ?? texturaPautada)(scene, tema),
     larguraFolha / TAMANHO_AZULEJO,
     alturaFolha / TAMANHO_AZULEJO
   );
@@ -54,7 +56,7 @@ export function construirFase(def, ctx) {
   if (def.papel !== "lisa") {
     const margem = MeshBuilder.CreatePlane("margem", { width: 0.09, height: alturaFolha }, scene);
     margem.position.set(chaos[0].x1 + 2.5, 4, 1.28);
-    margem.material = materialTinta(scene, "matMargem", CORES.margem, 1);
+    margem.material = materialTinta(scene, "matMargem", tema.margem, 1);
     margem.parent = raiz;
   }
 
@@ -69,7 +71,9 @@ export function construirFase(def, ctx) {
     const altura = topo - FUNDO_DO_MUNDO + 0.6;
     const plano = MeshBuilder.CreatePlane("rasgo", { width: largura, height: altura }, scene);
     plano.position.set((a.x1 + b.x0) / 2, FUNDO_DO_MUNDO + altura / 2, 1.25);
-    plano.material = materialDeCanvas(scene, "matRasgo", 512, Math.min(2048, Math.round((512 * altura) / largura)), desenharRasgo);
+    plano.material = materialDeCanvas(scene, "matRasgo", 512, Math.min(2048, Math.round((512 * altura) / largura)), (c, l, h) =>
+      desenharRasgo(c, l, h, tema)
+    );
     plano.parent = raiz;
   }
 

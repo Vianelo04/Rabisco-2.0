@@ -1,5 +1,6 @@
 import { MeshBuilder, Vector3, Color3, Color4, TransformNode, StandardMaterial, ParticleSystem } from "@babylonjs/core";
 import { capsulaDoJogador, capsulaTocaRetangulo } from "../objetos/colisao.js";
+import { BORRACHA_PADRAO } from "../skins/catalogo.js";
 
 const LARGURA = 2.3;
 const ALTURA = 2.5;
@@ -15,8 +16,13 @@ function material(scene, nome, hex, emissao) {
   return m;
 }
 
+function coresDoFarelo(farelo) {
+  if (!farelo) return [new Color4(0.96, 0.62, 0.72, 1), new Color4(0.85, 0.5, 0.6, 1)];
+  return farelo.map((hex) => Color4.FromColor3(Color3.FromHexString(hex), 1));
+}
+
 export class Borracha {
-  constructor(scene, sombras, texturaParticula, velBase = 4.6) {
+  constructor(scene, sombras, texturaParticula, velBase = 4.6, aparencia = BORRACHA_PADRAO.visual) {
     this.velBase = velBase;
     this.raiz = new TransformNode("borracha", scene);
     const corpoNo = new TransformNode("borrachaCorpo", scene);
@@ -25,10 +31,10 @@ export class Borracha {
     const contorno = new Color3(0.14, 0.14, 0.14);
 
     const corpo = MeshBuilder.CreateBox("borrachaCorpo", { width: LARGURA, height: ALTURA, depth: 1.4 }, scene);
-    corpo.material = material(scene, "matBorracha", "#f4a7b9", 0.35);
+    corpo.material = material(scene, "matBorracha", aparencia.corpo, 0.35);
     const capa = MeshBuilder.CreateBox("borrachaCapa", { width: 1.0, height: ALTURA + 0.16, depth: 1.56 }, scene);
     capa.position.x = -LARGURA / 2 + 0.45;
-    capa.material = material(scene, "matCapa", "#4f7cc4", 0.3);
+    capa.material = material(scene, "matCapa", aparencia.capa, 0.3);
     for (const m of [corpo, capa]) {
       m.renderOutline = true;
       m.outlineColor = contorno;
@@ -66,9 +72,10 @@ export class Borracha {
     farelos.emitter = this.raiz;
     farelos.minEmitBox = new Vector3(-LARGURA / 2, -ALTURA / 2, -0.3);
     farelos.maxEmitBox = new Vector3(-LARGURA / 2 + 0.2, ALTURA / 2, 0.3);
-    farelos.color1 = new Color4(0.96, 0.62, 0.72, 1);
-    farelos.color2 = new Color4(0.85, 0.5, 0.6, 1);
-    farelos.colorDead = new Color4(0.85, 0.5, 0.6, 0);
+    const [farelo1, farelo2] = coresDoFarelo(aparencia.farelo);
+    farelos.color1 = farelo1;
+    farelos.color2 = farelo2;
+    farelos.colorDead = new Color4(farelo2.r, farelo2.g, farelo2.b, 0);
     farelos.minSize = 0.06;
     farelos.maxSize = 0.16;
     farelos.minLifeTime = 0.4;

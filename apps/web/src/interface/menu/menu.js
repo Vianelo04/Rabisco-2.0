@@ -23,6 +23,7 @@ import { fecharTodasAsFolhas } from "../folhas/folha.js";
 import { abrirRanking } from "../folhas/folhaRanking.js";
 import { abrirPerfil } from "../folhas/folhaPerfil.js";
 import { abrirCreditos } from "../folhas/folhaCreditos.js";
+import { abrirSkins } from "../folhas/folhaSkins.js";
 import { montarCaderno } from "./caderno3d.js";
 import { criarPagina } from "./pagina.js";
 import { montarTelaCapitulos } from "./telaCapitulos.js";
@@ -168,11 +169,12 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
   linhaCapa.isVertical = false;
   linhaCapa.height = "70px";
   capa.addControl(linhaCapa);
-  const menor = { largura: 200, altura: 62, fundo: "#ffffff", tamanho: 30 };
+  const menor = { largura: 165, altura: 62, fundo: "#ffffff", tamanho: 30 };
   const bRanking = aoAcionar(botao("ranking", "ranking", menor), () => verRanking());
   const bPerfil = aoAcionar(botao("perfil", "perfil", menor), () => abrirPerfil({ aoFechar: () => atualizarJogador() }));
+  const bSkins = aoAcionar(botao("skins", "skins", menor), () => abrirSkins());
   const bCreditos = aoAcionar(botao("creditos", "créditos", menor), () => abrirCreditos());
-  for (const b of [bRanking, bPerfil, bCreditos]) {
+  for (const b of [bRanking, bPerfil, bSkins, bCreditos]) {
     b.paddingLeft = b.paddingRight = "10px";
     linhaCapa.addControl(b);
   }
@@ -196,7 +198,7 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
   }
   navegaveis.capa = () => {
     atualizarJogador();
-    return { botoes: [bJogar, bRanking, bPerfil, bCreditos] };
+    return { botoes: [bJogar, bRanking, bPerfil, bSkins, bCreditos] };
   };
 
   const telaDif = novaTela("dificuldade");

@@ -9,6 +9,7 @@ capa ──► dificuldade ──► capítulos ──► abertura do capítulo*
  │                           ▲                                        │                  │
  ├─ ranking                  └────────────── ← capítulos ─────────────┘                  │
  ├─ perfil                                                                               ▼
+ ├─ skins
  └─ créditos                                                   fim de fase ─► próxima fase
                                                                     │         (ou abertura do próximo capítulo*)
                                                                     │         (ou final ─► créditos)
@@ -29,6 +30,7 @@ capa ──► dificuldade ──► capítulos ──► abertura do capítulo*
 | ranking            | `interface/folhas/folhaRanking.js`     | folha DOM                   |
 | perfil             | `interface/folhas/folhaPerfil.js`      | folha DOM                   |
 | créditos           | `interface/folhas/folhaCreditos.js`    | folha DOM                   |
+| skins              | `interface/folhas/folhaSkins.js`       | folha DOM                   |
 
 As folhas DOM (`interface/folhas/folha.js`) ficam por cima do canvas, prendem o foco, fecham com ESC, com o botão "← voltar" ou com um clique fora, e devolvem o foco para onde estava. Enquanto uma folha está aberta, os botões da GUI e a navegação por teclado ficam parados.
 
@@ -41,6 +43,17 @@ A navegação do menu funciona com mouse, toque e teclado (setas, Tab, Enter, ES
 - `interface/textosDoRanking.js`: textos de posição, bandeira, listas do ranking e resumo do fim de fase.
 - `interface/texto.js`: quebra de linhas e tamanho da pauta das páginas de história.
 - `interface/creditos.js`: conteúdo dos créditos.
+- `interface/textosDasSkins.js`: abas, cartões e estados (equipada, sua, bloqueada) da folha de skins.
+
+## Skins
+
+O botão "skins" fica na linha de baixo da capa, junto com ranking, perfil e créditos (os quatro botões têm 165 px de largura para caber na capa). A folha tem uma aba para cada categoria (personagem, Borracha e tema), navegável com as setas. Cada cartão mostra as cores da skin e um estado:
+
+- **equipada**: é a que aparece na próxima fase;
+- **sua**: o jogador já tem e pode equipar;
+- **bloqueada**: mostra o pacote ("à venda em breve" enquanto não há loja) e um botão que leva ao campo de código.
+
+Embaixo fica "tem um código?", com o campo e o botão "resgatar". A resposta aparece numa região de status lida por leitores de tela. Regras, códigos e loja estão em `docs/skins.md`.
 
 ## Desbloqueio
 

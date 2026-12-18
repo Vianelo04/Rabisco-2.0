@@ -12,6 +12,8 @@ import { TelaCelular } from "../interface/toque/telaCelular.js";
 import { aparelhoLeve, escalaDeRenderizacao } from "../interface/toque/aparelho.js";
 import { definirSomDeClique } from "../interface/som.js";
 import { destinoDaProxima } from "./fluxo.js";
+import { colecao } from "../skins/colecao.js";
+import { visualDaColecao } from "../skins/visual.js";
 
 const FONTE_PRINCIPAL = '64px "Patrick Hand"';
 
@@ -91,6 +93,7 @@ export async function iniciarAplicacao() {
         def,
         indice,
         dif: DIFICULDADES[difId] ?? DIFICULDADES.medio,
+        visual: visualDaColecao(colecao),
         acoes: { menu: () => abrirMenu({ tela: "capitulo", capitulo: def.capitulo }), proxima: () => seguir(indice) },
       })
     );
@@ -105,6 +108,6 @@ export async function iniciarAplicacao() {
 
   if (import.meta.env.DEV) {
     const { instalarDepuracao } = await import("./depuracao.js");
-    instalarDepuracao({ obterAtual: () => atual, jogar, abrirMenu, progresso });
+    instalarDepuracao({ obterAtual: () => atual, jogar, abrirMenu, progresso, colecao });
   }
 }

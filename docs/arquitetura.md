@@ -14,6 +14,7 @@ apps/
       mecanicas/       mecânica de cada capítulo (pincéis e regras extras)
       fases/           capítulos, construtor de fases e uma pasta por capítulo
       interface/       HUD, componentes de GUI e menu
+      skins/           catálogo de skins, coleção, códigos de teste e loja (veja skins.md)
       servicos/        comunicação com a API
     test/              testes do front (Vitest)
   api/                 backend do ranking (Node + Fastify + SQLite)
