@@ -4,7 +4,7 @@ import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { formatarTempoPreciso } from "../../nucleo/tempo.js";
 import { mecanicaDoCapitulo } from "../../mecanicas/index.js";
-import { destinoAoAbrirCapitulo } from "../../app/fluxo.js";
+import { aberturaConcluida, destinoAoAbrirCapitulo } from "../../app/fluxo.js";
 
 const LARGURA = 680;
 const RESERVADO = 226;
@@ -95,7 +95,7 @@ export function montarTelaCapitulos({ novaTela, navegaveis, mostrar, ir, audio, 
         sub.text = "complete o capítulo anterior para abrir este";
         return;
       }
-      ir(destinoAoAbrirCapitulo(capitulo.id, (id) => progresso.aberturaVista(id)));
+      ir(destinoAoAbrirCapitulo(capitulo.id, aberturaConcluida(capitulos, progresso)));
     });
     tela.addControl(c.b);
     return c;

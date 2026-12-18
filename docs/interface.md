@@ -17,18 +17,19 @@ capa ──► dificuldade ──► capítulos ──► abertura do capítulo*
                                                                     └─ voltar ao caderno (tela do capítulo)
 ```
 
-\* A abertura aparece na primeira vez que o jogador abre o capítulo e sempre que ele chega ao capítulo vindo da última fase do anterior. O botão principal mostra "pular ▸▸" enquanto o texto está sendo escrito.
+\* A abertura aparece na primeira vez que o jogador abre o capítulo e sempre que ele chega ao capítulo vindo da última fase do anterior. O botão principal mostra "pular ▸▸" enquanto o texto está sendo escrito. A abertura do capítulo 5 começa pela animação AN1 (`docs/animacoes.md`), uma vez por save, e a tela do capítulo tem "rever a história".
 
-| tela               | arquivo                                | tipo                        |
-| ------------------ | -------------------------------------- | --------------------------- |
-| capa e dificuldade | `interface/menu/menu.js`               | Babylon GUI                 |
-| capítulos          | `interface/menu/telaCapitulos.js`      | Babylon GUI                 |
-| tela do capítulo   | `interface/menu/telaCapitulo.js`       | Babylon GUI                 |
-| abertura e final   | `interface/menu/pagina.js`             | Babylon GUI (folha pautada) |
-| fim de fase        | `interface/hud.js` + `jogo/partida.js` | Babylon GUI                 |
-| ranking            | `interface/folhas/folhaRanking.js`     | folha DOM                   |
-| perfil             | `interface/folhas/folhaPerfil.js`      | folha DOM                   |
-| créditos           | `interface/folhas/folhaCreditos.js`    | folha DOM                   |
+| tela               | arquivo                                | tipo                                |
+| ------------------ | -------------------------------------- | ----------------------------------- |
+| capa e dificuldade | `interface/menu/menu.js`               | Babylon GUI                         |
+| capítulos          | `interface/menu/telaCapitulos.js`      | Babylon GUI                         |
+| tela do capítulo   | `interface/menu/telaCapitulo.js`       | Babylon GUI                         |
+| abertura e final   | `interface/menu/pagina.js`             | Babylon GUI (folha pautada)         |
+| animações          | `animacoes/tocador.js`                 | `<canvas>` DOM, `docs/animacoes.md` |
+| fim de fase        | `interface/hud.js` + `jogo/partida.js` | Babylon GUI                         |
+| ranking            | `interface/folhas/folhaRanking.js`     | folha DOM                           |
+| perfil             | `interface/folhas/folhaPerfil.js`      | folha DOM                           |
+| créditos           | `interface/folhas/folhaCreditos.js`    | folha DOM                           |
 
 As folhas DOM (`interface/folhas/folha.js`) ficam por cima do canvas, prendem o foco, fecham com ESC, com o botão "← voltar" ou com um clique fora, e devolvem o foco para onde estava. Enquanto uma folha está aberta, os botões da GUI e a navegação por teclado ficam parados.
 

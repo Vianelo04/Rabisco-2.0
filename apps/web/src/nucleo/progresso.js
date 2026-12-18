@@ -88,6 +88,16 @@ export function criarProgresso({ armazenamento, chave = CHAVE_DO_PROGRESSO } = {
       gravar(this.dados);
     },
 
+    cenaVista(cenaId) {
+      return this.dados.aberturas.includes(cenaId);
+    },
+
+    marcarCena(cenaId) {
+      if (this.cenaVista(cenaId)) return;
+      this.dados.aberturas.push(cenaId);
+      gravar(this.dados);
+    },
+
     fasesDoCapitulo(fases, capituloId) {
       return fases
         .map((def, indice) => ({ def, indice }))

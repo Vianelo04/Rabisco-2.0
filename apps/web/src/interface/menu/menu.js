@@ -27,6 +27,8 @@ import { montarCaderno } from "./caderno3d.js";
 import { criarPagina } from "./pagina.js";
 import { montarTelaCapitulos } from "./telaCapitulos.js";
 import { montarTelaCapitulo } from "./telaCapitulo.js";
+import { tocarAnimacaoPorId } from "../../animacoes/index.js";
+import { VISUAL_DO_KIT_PADRAO } from "../../animacoes/kit.js";
 
 const CADERNO_X = -6.3;
 const LARGURA_PAINEL = 760;
@@ -222,7 +224,33 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
     voltar: () => mostrar("capa"),
   });
 
-  const contexto = { novaTela, navegaveis, mostrar, ir, audio, capitulos, fases, progresso, alturaDoPainel, abrirRanking: verRanking };
+  let cenaAtiva = null;
+  function tocarCena(cenaId, aoFim) {
+    cenaAtiva?.parar();
+    cenaAtiva = tocarAnimacaoPorId(cenaId, {
+      audio,
+      visual: VISUAL_DO_KIT_PADRAO,
+      aoTerminar: () => {
+        cenaAtiva = null;
+        progresso.marcarCena(cenaId);
+        aoFim();
+      },
+    });
+  }
+
+  const contexto = {
+    novaTela,
+    navegaveis,
+    mostrar,
+    ir,
+    audio,
+    capitulos,
+    fases,
+    progresso,
+    alturaDoPainel,
+    abrirRanking: verRanking,
+    tocarCena,
+  };
   montarTelaCapitulos(contexto);
   const telaCapitulo = montarTelaCapitulo(contexto);
 
@@ -231,6 +259,13 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
     if (!capitulo) return mostrar("capitulos");
     progresso.marcarAbertura(capitulo.id);
     telaCapitulo.abrir(capitulo.id);
+    if (capitulo.animacao && !progresso.cenaVista(capitulo.animacao)) {
+      return tocarCena(capitulo.animacao, () => mostrarAbertura(capitulo, fase));
+    }
+    mostrarAbertura(capitulo, fase);
+  }
+
+  function mostrarAbertura(capitulo, fase) {
     const mecanica = mecanicaDoCapitulo(capitulo);
     const comFase = fase != null && fases[fase];
     pagina.mostrar({
@@ -306,6 +341,7 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
     scene,
     ir,
     dispose() {
+      cenaAtiva?.parar();
       pararDeOuvir();
       fecharTodasAsFolhas();
       audio.riscar(false);

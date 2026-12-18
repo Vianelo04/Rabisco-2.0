@@ -72,6 +72,7 @@ export const CAPITULOS = [
     titulo: "A Prova Final",
     mecanica: "vento",
     cor: "#d64545",
+    animacao: "an1-clipe",
     mecanicaNoMenu: {
       nome: "Marcar a resposta",
       descricao: "Um traço que termina dentro da bolinha marca a resposta e abre a porta.",
