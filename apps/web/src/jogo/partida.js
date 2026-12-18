@@ -25,8 +25,9 @@ import { resumoDoRanking, textoDoRecordeLocal } from "../interface/textosDoRanki
 import { fecharFolhaDoTopo, fecharTodasAsFolhas, folhaAberta } from "../interface/folhas/folha.js";
 import { abrirRanking } from "../interface/folhas/folhaRanking.js";
 import { abrirPerfil } from "../interface/folhas/folhaPerfil.js";
+import { VISUAL_PADRAO } from "../skins/visual.js";
 
-export function criarPartida({ engine, havok, audio, entrada, tela, leve = false, def, indice, dif, acoes }) {
+export function criarPartida({ engine, havok, audio, entrada, tela, leve = false, def, indice, dif, acoes, visual = VISUAL_PADRAO }) {
   entrada.limparAtalhos();
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
@@ -69,7 +70,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     tracosNoCheckpoint: [],
   };
 
-  const jogador = new Jogador(scene, entrada, luz.sombras, efeitos, audio);
+  const jogador = new Jogador(scene, entrada, luz.sombras, efeitos, audio, visual.personagem);
   jogador.plataformas = plataformas;
   const mecanica = obterMecanica(def.mecanica);
   const desenho = new Desenho(scene, cam.camera, {
@@ -82,7 +83,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
     reembolsoDesfazer: dif.reembolsoDesfazer,
     podeDesenhar: () => jogo.estado === "jogando" && !jogador.morto,
   });
-  const borracha = new Borracha(scene, luz.sombras, efeitos.textura, dif.velBorracha);
+  const borracha = new Borracha(scene, luz.sombras, efeitos.textura, dif.velBorracha, visual.borracha);
   const obstaculos = new Obstaculos(scene, luz.sombras, fase.obstaculos);
   let paginaVirada = null;
   let virandoPagina = false;

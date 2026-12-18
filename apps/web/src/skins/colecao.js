@@ -134,3 +134,5 @@ export function criarColecao({
     },
   };
 }
+
+export const colecao = criarColecao();

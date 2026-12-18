@@ -1,13 +1,6 @@
-import {
-  MeshBuilder,
-  Vector3,
-  StandardMaterial,
-  Color3,
-  TransformNode,
-  PhysicsAggregate,
-  PhysicsShapeType,
-  PhysicsRaycastResult,
-} from "@babylonjs/core";
+import { MeshBuilder, Vector3, PhysicsAggregate, PhysicsShapeType, PhysicsRaycastResult } from "@babylonjs/core";
+import { PERSONAGEM_PADRAO } from "../skins/catalogo.js";
+import { montarBoneco } from "./boneco.js";
 
 const VELOCIDADE = 7;
 const ACEL_CHAO = 60;
@@ -37,7 +30,7 @@ function soprarVertical(vy, ventoY, dt) {
 }
 
 export class Jogador {
-  constructor(scene, entrada, sombras, efeitos, audio) {
+  constructor(scene, entrada, sombras, efeitos, audio, aparencia = PERSONAGEM_PADRAO.visual) {
     this.scene = scene;
     this.entrada = entrada;
     this.efeitos = efeitos;
@@ -76,81 +69,19 @@ export class Jogador {
     this._vento = new Vector3();
     this._impulso = null;
 
-    this._montarVisual(sombras);
+    this._montarVisual(sombras, aparencia);
   }
 
   get posicao() {
     return this.capsula.position;
   }
 
-  _montarVisual(sombras) {
-    const s = this.scene;
-    const tinta = new StandardMaterial("matPalito", s);
-    tinta.diffuseColor = new Color3(0.14, 0.14, 0.14);
-    tinta.emissiveColor = new Color3(0.08, 0.08, 0.08);
-    tinta.specularColor = Color3.Black();
-    const papel = new StandardMaterial("matCabeca", s);
-    papel.diffuseColor = new Color3(1, 0.99, 0.95);
-    papel.emissiveColor = new Color3(0.45, 0.44, 0.42);
-    papel.specularColor = Color3.Black();
-    const vermelho = new StandardMaterial("matCachecol", s);
-    vermelho.diffuseColor = Color3.FromHexString("#e06666");
-    vermelho.emissiveColor = Color3.FromHexString("#e06666").scale(0.4);
-    vermelho.specularColor = Color3.Black();
-
-    const raiz = new TransformNode("visual", s);
-    raiz.parent = this.capsula;
-    this.raiz = raiz;
-
-    const cabeca = MeshBuilder.CreateSphere("cabeca", { diameter: 0.62, segments: 16 }, s);
-    cabeca.position.y = 0.42;
-    cabeca.material = papel;
-    cabeca.renderOutline = true;
-    cabeca.outlineColor = new Color3(0.14, 0.14, 0.14);
-    cabeca.outlineWidth = 0.045;
-    cabeca.parent = raiz;
-
-    for (const [x, z] of [
-      [0.09, -0.27],
-      [0.22, -0.2],
-    ]) {
-      const olho = MeshBuilder.CreateSphere("olho", { diameter: 0.09, segments: 6 }, s);
-      olho.position.set(x, 0.47, z);
-      olho.material = tinta;
-      olho.parent = raiz;
-    }
-
-    const cachecol = MeshBuilder.CreateTorus("cachecol", { diameter: 0.26, thickness: 0.09, tessellation: 16 }, s);
-    cachecol.position.y = 0.12;
-    cachecol.material = vermelho;
-    cachecol.parent = raiz;
-    const ponta = MeshBuilder.CreateBox("pontaCachecol", { width: 0.28, height: 0.08, depth: 0.05 }, s);
-    ponta.position.set(-0.22, 0.08, 0);
-    ponta.rotation.z = -0.4;
-    ponta.material = vermelho;
-    ponta.parent = raiz;
-    this.pontaCachecol = ponta;
-
-    const tronco = MeshBuilder.CreateCylinder("tronco", { height: 0.55, diameter: 0.075 }, s);
-    tronco.position.y = -0.1;
-    tronco.material = tinta;
-    tronco.parent = raiz;
-
-    const membro = (nome, y, comprimento) => {
-      const pivo = new TransformNode(nome, s);
-      pivo.position.y = y;
-      pivo.parent = raiz;
-      const m = MeshBuilder.CreateCylinder(nome + "Malha", { height: comprimento, diameter: 0.07 }, s);
-      m.position.y = -comprimento / 2;
-      m.material = tinta;
-      m.parent = pivo;
-      sombras.addShadowCaster(m);
-      return pivo;
-    };
-    this.pernas = [membro("pernaA", -0.37, 0.45), membro("pernaB", -0.37, 0.45)];
-    this.bracos = [membro("bracoA", 0.08, 0.4), membro("bracoB", 0.08, 0.4)];
-
-    [cabeca, tronco, cachecol].forEach((m) => sombras.addShadowCaster(m));
+  _montarVisual(sombras, aparencia) {
+    const boneco = montarBoneco(this.scene, this.capsula, sombras, aparencia);
+    this.raiz = boneco.raiz;
+    this.pontaCachecol = boneco.pontaCachecol;
+    this.pernas = boneco.pernas;
+    this.bracos = boneco.bracos;
   }
 
   _checarChao(pos) {

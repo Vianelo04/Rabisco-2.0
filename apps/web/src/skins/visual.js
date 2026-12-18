@@ -1,6 +1,8 @@
 import { CATEGORIAS, PADROES, SKINS, skinPorId } from "./catalogo.js";
 import { possui } from "./colecao.js";
 
+export const VISUAL_PADRAO = Object.fromEntries(CATEGORIAS.map((c) => [c, PADROES[c].visual]));
+
 export function skinEmUso(estado, categoria, contexto = {}) {
   const catalogo = contexto.catalogo ?? SKINS;
   const skin = skinPorId(estado.equipadas[categoria], catalogo);
