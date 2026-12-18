@@ -74,6 +74,22 @@ O resgate usa `crypto.subtle`, que o navegador só libera em https ou em localho
 
 Tudo roda no navegador. Quem abrir as ferramentas do navegador consegue editar `rabisco-skins-v1` e liberar qualquer skin à força. Para skins que só mudam a aparência isso não afeta ninguém além da própria pessoa, e foi aceito para a fase de testes. Quando houver venda de verdade, a posse paga precisa ser conferida por quem vende (a loja ou um servidor).
 
+## Regras de venda
+
+O jogo é de caderno escolar e muita gente que joga é criança. Valem desde já, para qualquer loja que entrar:
+
+- A oferta de skins aparece só na folha de skins. Nunca na pausa, na derrota, no fim de fase ou durante a partida.
+- Sem urgência: nada de contagem regressiva, "só hoje" ou botão de comprar piscando.
+- Sem caixa-surpresa: quem compra sabe exatamente o que leva. O cartão do pacote lista tudo o que ele muda.
+- Tudo é cosmético. Nenhuma skin muda física, colisão, tinta, tempo, perigos ou ranking.
+- Um pacote completo não cobra de novo o que já foi vendido como skin de cor.
+
+## Regras de estilo
+
+- Toda peça tem contorno de grafite, como o resto do caderno.
+- No máximo três cores por peça, sem textura fotográfica.
+- Todo PR de skin traz captura no celular deitado (360 px de altura) para o dono aprovar as cores antes do merge.
+
 ## Loja e Steam
 
 A versão online usa a loja `nenhuma` (`lojas/nenhuma.js`): `vende` é falso, então a folha mostra "à venda em breve" e só aceita códigos. Uma loja é qualquer objeto com:
