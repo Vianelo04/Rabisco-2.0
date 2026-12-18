@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DIFICULDADES_IDS,
   ESCOPOS_RANKING,
+  FASES_EM_TESTE,
   FASES_OFICIAIS,
   IDS_DAS_FASES,
   LIMITE_RANKING_MAXIMO,
@@ -9,7 +10,9 @@ import {
   calcularTempoMinimoSegundos,
   ehDificuldade,
   ehEscopo,
+  ehFaseEmTeste,
   ehFaseOficial,
+  faseEmTeste,
   faseOficial,
   normalizarLimite,
   tempoMinimoMs,
@@ -42,6 +45,28 @@ describe("catálogo de fases", () => {
   it("não deixa o catálogo ser alterado em tempo de execução", () => {
     expect(Object.isFrozen(FASES_OFICIAIS)).toBe(true);
     expect(Object.isFrozen(FASES_OFICIAIS[0])).toBe(true);
+  });
+
+  it("guarda as fases em teste com id único e capítulo, fora do ranking", () => {
+    const ids = FASES_EM_TESTE.map((fase) => fase.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const fase of FASES_EM_TESTE) {
+      expect(fase.id).toMatch(/^[a-z0-9-]+$/);
+      expect(fase.capitulo).toMatch(/^[a-z0-9-]+$/);
+      expect(fase.tempoMinimoSegundos).toBeUndefined();
+      expect(ehFaseEmTeste(fase.id)).toBe(true);
+      expect(faseEmTeste(fase.id)).toBe(fase);
+      expect(tempoMinimoMs(fase.id)).toBeNull();
+    }
+    expect(ehFaseEmTeste("portugues")).toBe(false);
+    expect(faseEmTeste("inexistente")).toBeNull();
+    expect(Object.isFrozen(FASES_EM_TESTE)).toBe(true);
+  });
+
+  it("não deixa a mesma fase estar no ranking e em teste", () => {
+    const nasDuas = FASES_EM_TESTE.map((fase) => fase.id).filter((id) => ehFaseOficial(id));
+    expect(nasDuas).toEqual([]);
+    expect(IDS_DAS_FASES.filter((id) => ehFaseEmTeste(id))).toEqual([]);
   });
 
   it("calcula o tempo mínimo pela distância na velocidade máxima com folga", () => {

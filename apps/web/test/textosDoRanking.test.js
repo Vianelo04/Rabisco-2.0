@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { FASES_EM_TESTE } from "@rabisco/compartilhado";
 import {
+  AVISO_EM_TESTE,
   AVISO_OFFLINE,
   estadoDaLista,
+  fasesDoRanking,
   formatarPosicao,
   gruposDeFases,
   linhaDoRanking,
@@ -110,6 +113,14 @@ describe("resumo do ranking no fim da fase", () => {
     });
   });
 
+  it("avisa que a fase em teste fica fora do ranking, com ou sem API", () => {
+    const emTeste = { tipo: "em_teste", texto: AVISO_EM_TESTE };
+    expect(resumoDoRanking({ configurada: true, jogador: ANA, resultado: null, emTeste: true })).toEqual(emTeste);
+    expect(resumoDoRanking({ configurada: false, jogador: null, resultado: null, emTeste: true })).toEqual(emTeste);
+    expect(resumoDoRanking({ configurada: true, jogador: null, resultado: null, emTeste: true }).oferecerPerfil).toBeUndefined();
+    expect(AVISO_EM_TESTE).toContain("fora do ranking");
+  });
+
   it("descreve o recorde local", () => {
     expect(textoDoRecordeLocal({ novo: true, recorde: 3 })).toBe("novo recorde neste aparelho!");
     expect(textoDoRecordeLocal({ novo: false, recorde: 42.13 })).toBe("seu recorde: 0:42.13");
@@ -141,6 +152,11 @@ describe("fases e recordes por capítulo", () => {
       },
       { id: "tres", rotulo: "Capítulo 3 · Recreio", fases: [{ id: "c", nome: "1. Pátio" }] },
     ]);
+  });
+
+  it("deixa as fases em teste fora das listas do ranking", () => {
+    const emTeste = FASES_EM_TESTE.map(({ id, capitulo }) => ({ id, titulo: id, capitulo }));
+    expect(fasesDoRanking([...fases, ...emTeste])).toEqual(fases);
   });
 
   it("junta recorde do aparelho e recorde online da mesma dificuldade", () => {

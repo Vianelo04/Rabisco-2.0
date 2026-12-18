@@ -1,11 +1,14 @@
 export {
   FASES_OFICIAIS,
+  FASES_EM_TESTE,
   IDS_DAS_FASES,
   VELOCIDADE_MAXIMA_JOGADOR,
   FATOR_TEMPO_MINIMO,
   calcularTempoMinimoSegundos,
   faseOficial,
   ehFaseOficial,
+  faseEmTeste,
+  ehFaseEmTeste,
   tempoMinimoMs,
 } from "./fases.js";
 export { DIFICULDADES_IDS, DIFICULDADE_PADRAO, ehDificuldade } from "./dificuldades.js";
