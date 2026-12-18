@@ -3,7 +3,7 @@ export const CATEGORIAS = ["personagem", "borracha", "tema"];
 export const PACOTES = {
   espaco: { id: "espaco", nome: "Espaço" },
   ferias: { id: "ferias", nome: "Férias" },
-  dinossauros: { id: "dinossauros", nome: "Dinossauros" },
+  dinossauros: { id: "dinossauros", nome: "Dinossauros", imagem: "skins/dinossauros.webp" },
 };
 
 export const PERSONAGEM_PADRAO = {
@@ -182,38 +182,46 @@ const RABISSAURO = {
   pacote: "dinossauros",
   gratis: false,
   visual: {
-    cabeca: "#e6f0d4",
+    cabeca: "#cde6b0",
     cachecol: "#6aa84f",
     acessorios: [
       {
-        forma: "caixa",
-        cor: "#6aa84f",
-        posicao: [-0.2, 0.68, 0],
-        rotacao: [0, 0, 0.785],
-        medidas: { largura: 0.15, altura: 0.15, profundidade: 0.1 },
+        forma: "capsula",
+        cor: "#cde6b0",
+        posicao: [0.188, 0.25, -0.12],
+        rotacao: [0, 0, 1.571],
+        medidas: { diametro: 0.24, altura: 0.34 },
       },
       {
-        forma: "caixa",
+        forma: "cone",
         cor: "#6aa84f",
-        posicao: [-0.04, 0.77, 0],
-        rotacao: [0, 0, 0.785],
-        medidas: { largura: 0.2, altura: 0.2, profundidade: 0.1 },
+        posicao: [-0.032, 0.789, 0.02],
+        rotacao: [0, 0, 0.087],
+        medidas: { diametro: 0.18, altura: 0.2 },
       },
       {
-        forma: "caixa",
+        forma: "cone",
         cor: "#6aa84f",
-        posicao: [0.12, 0.74, 0],
-        rotacao: [0, 0, 0.785],
-        medidas: { largura: 0.13, altura: 0.13, profundidade: 0.1 },
+        posicao: [-0.222, 0.704, 0.02],
+        rotacao: [0, 0, 0.663],
+        medidas: { diametro: 0.16, altura: 0.18 },
       },
       {
-        forma: "cilindro",
+        forma: "cone",
         cor: "#6aa84f",
-        posicao: [-0.15, -0.28, 0.08],
-        rotacao: [0, 0, -1.2],
-        medidas: { diametro: 0.13, altura: 0.3 },
+        posicao: [-0.268, 0.575, 0.02],
+        rotacao: [0, 0, 1.047],
+        medidas: { diametro: 0.12, altura: 0.12 },
+      },
+      {
+        forma: "cone",
+        cor: "#6aa84f",
+        posicao: [-0.19, -0.3, 0.06],
+        rotacao: [0, 0, 1.92],
+        medidas: { diametro: 0.15, altura: 0.3 },
       },
     ],
+    derrota: "osso",
   },
 };
 
@@ -223,7 +231,7 @@ const FOSSIL = {
   nome: "Borracha Fóssil",
   pacote: "dinossauros",
   gratis: false,
-  visual: { corpo: "#d2b98a", capa: "#4f7a3a", farelo: ["#d2b98a", "#9c8460"] },
+  visual: { corpo: "#d2b98a", capa: "#4f7a3a", farelo: ["#d2b98a", "#9c8460"], forma: "osso" },
 };
 
 const CADERNO_JURASSICO = {
@@ -242,6 +250,8 @@ const CADERNO_JURASSICO = {
     mesa: { cena: "#3d3a26", rasgo: "#3d3a26" },
     veio: "pegadas",
     marcaDagua: { desenho: "folhas", opacidade: 0.06 },
+    doodles: { flor: "samambaia", balao: "ovo" },
+    itens: { checkpoint: "ovo", tinta: "folha", saida: "ninho" },
   },
 };
 
