@@ -849,3 +849,122 @@ body {
   justify-content: center;
   margin-top: var(--linha);
 }
+
+.folha-skins {
+  width: min(900px, 100%);
+  height: min(700px, 100%);
+}
+.skins-aviso {
+  margin-bottom: 8px;
+}
+.skins-painel {
+  padding-top: 12px;
+}
+.skins-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skins-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  background: #fff;
+  border: 3px solid #2b2b2b;
+  border-radius: 12px 6px 14px 8px / 8px 14px 6px 12px;
+  box-shadow: 3px 4px 0 rgba(43, 43, 43, 0.25);
+}
+.skins-cartao.skins-equipada {
+  background: #fff6c9;
+  border-color: #1d3c8f;
+}
+.skins-cartao.skins-bloqueada {
+  background: #f3efe3;
+}
+.skins-nome {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: normal;
+  line-height: 1.15;
+  color: #1d3c8f;
+}
+.skins-amostras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.skins-amostra {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #2b2b2b;
+  border-radius: 50%;
+}
+.folha .skins-pacote {
+  margin: 0;
+  color: #666;
+  font-size: 0.9em;
+}
+.skins-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: auto;
+}
+.skins-estado {
+  font-size: 1em;
+}
+.skins-equipada .skins-estado {
+  color: #1d3c8f;
+}
+.skins-bloqueada .skins-estado {
+  color: #666;
+}
+.skins-codigo {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(29, 60, 143, 0.5);
+}
+.skins-codigo-rotulo {
+  display: block;
+  margin-bottom: 6px;
+  color: #1d3c8f;
+  font-size: 1.1em;
+}
+.skins-codigo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.skins-codigo-campo {
+  flex: 1 1 220px;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.folha .skins-mensagem {
+  min-height: 1.3em;
+  margin: 8px 0 0;
+}
+.skins-mensagem.skins-ok {
+  color: #2e7d32;
+}
+.skins-mensagem.skins-falha {
+  color: #c0392b;
+}
+@media (max-width: 640px) {
+  .skins-cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .skins-amostra {
+    width: 24px;
+    height: 24px;
+  }
+}
