@@ -3,6 +3,7 @@ export const CATEGORIAS = ["personagem", "borracha", "tema"];
 export const PACOTES = {
   espaco: { id: "espaco", nome: "Espaço" },
   ferias: { id: "ferias", nome: "Férias" },
+  dinossauros: { id: "dinossauros", nome: "Dinossauros" },
 };
 
 export const PERSONAGEM_PADRAO = {
@@ -174,16 +175,89 @@ const CADERNO_DE_FERIAS = {
   },
 };
 
+const RABISSAURO = {
+  id: "rabissauro",
+  categoria: "personagem",
+  nome: "Rabissauro",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: {
+    cabeca: "#e6f0d4",
+    cachecol: "#6aa84f",
+    acessorios: [
+      {
+        forma: "caixa",
+        cor: "#6aa84f",
+        posicao: [-0.2, 0.68, 0],
+        rotacao: [0, 0, 0.785],
+        medidas: { largura: 0.15, altura: 0.15, profundidade: 0.1 },
+      },
+      {
+        forma: "caixa",
+        cor: "#6aa84f",
+        posicao: [-0.04, 0.77, 0],
+        rotacao: [0, 0, 0.785],
+        medidas: { largura: 0.2, altura: 0.2, profundidade: 0.1 },
+      },
+      {
+        forma: "caixa",
+        cor: "#6aa84f",
+        posicao: [0.12, 0.74, 0],
+        rotacao: [0, 0, 0.785],
+        medidas: { largura: 0.13, altura: 0.13, profundidade: 0.1 },
+      },
+      {
+        forma: "cilindro",
+        cor: "#6aa84f",
+        posicao: [-0.15, -0.28, 0.08],
+        rotacao: [0, 0, -1.2],
+        medidas: { diametro: 0.13, altura: 0.3 },
+      },
+    ],
+  },
+};
+
+const FOSSIL = {
+  id: "fossil",
+  categoria: "borracha",
+  nome: "Borracha Fóssil",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: { corpo: "#d2b98a", capa: "#4f7a3a", farelo: ["#d2b98a", "#9c8460"] },
+};
+
+const CADERNO_JURASSICO = {
+  id: "caderno-jurassico",
+  categoria: "tema",
+  nome: "Caderno Jurássico",
+  pacote: "dinossauros",
+  gratis: false,
+  visual: {
+    papel: "#f5f8e8",
+    pauta: "#a9cf9b",
+    papelQuadriculado: "#edf1dc",
+    grade: "#bfc4a0",
+    papelLiso: "#fafcf1",
+    margem: "#c0703a",
+    mesa: { cena: "#3d3a26", rasgo: "#3d3a26" },
+    veio: "pegadas",
+    marcaDagua: { desenho: "folhas", opacidade: 0.06 },
+  },
+};
+
 export const SKINS = [
   PERSONAGEM_PADRAO,
   ASTRONAUTA,
   FERIAS_BONECO,
+  RABISSAURO,
   BORRACHA_PADRAO,
   METEORO,
   PICOLE,
+  FOSSIL,
   TEMA_PADRAO,
   ESTRELAS,
   CADERNO_DE_FERIAS,
+  CADERNO_JURASSICO,
 ];
 
 export const PADROES = {
