@@ -4,10 +4,10 @@ import { texturaPautada, TAMANHO_AZULEJO } from "./papel.js";
 const LARGURA = 20;
 const ALTURA = 13;
 
-export function virarPagina(scene, camera) {
+export function virarPagina(scene, camera, tema) {
   const pagina = MeshBuilder.CreatePlane("paginaVirando", { width: LARGURA, height: ALTURA, sideOrientation: Mesh.DOUBLESIDE }, scene);
   const mat = new StandardMaterial("matPaginaVirando", scene);
-  const tex = texturaPautada(scene);
+  const tex = texturaPautada(scene, tema);
   tex.uScale = LARGURA / TAMANHO_AZULEJO;
   tex.vScale = ALTURA / TAMANHO_AZULEJO;
   mat.diffuseTexture = tex;

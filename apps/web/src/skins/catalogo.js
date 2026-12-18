@@ -54,9 +54,8 @@ const ASTRONAUTA = {
       {
         forma: "toro",
         cor: "#b8c2d6",
-        posicao: [0, 0.42, 0],
-        rotacao: [Math.PI / 2, 0, 0],
-        medidas: { diametro: 0.66, espessura: 0.05 },
+        posicao: [0, 0.19, 0],
+        medidas: { diametro: 0.5, espessura: 0.06 },
       },
       {
         forma: "caixa",
@@ -110,7 +109,7 @@ const ESTRELAS = {
     margem: "#7e57c2",
     mesa: { cena: "#343b5e", rasgo: "#343b5e" },
     veio: "estrelas",
-    marcaDagua: { desenho: "estrelas", opacidade: 0.08 },
+    marcaDagua: { desenho: "estrelas", opacidade: 0.06 },
   },
 };
 

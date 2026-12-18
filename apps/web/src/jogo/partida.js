@@ -1,4 +1,4 @@
-import { Scene, Vector3, Color4, HavokPlugin, GlowLayer } from "@babylonjs/core";
+import { Scene, Vector3, Color3, Color4, HavokPlugin, GlowLayer } from "@babylonjs/core";
 
 import { Efeitos } from "./efeitos.js";
 import { Hud } from "../interface/hud.js";
@@ -27,10 +27,18 @@ import { abrirRanking } from "../interface/folhas/folhaRanking.js";
 import { abrirPerfil } from "../interface/folhas/folhaPerfil.js";
 import { VISUAL_PADRAO } from "../skins/visual.js";
 
+const MESA_DE_HOJE = { cor: VISUAL_PADRAO.tema.mesa.cena, valor: [0.29, 0.23, 0.17] };
+
+function corDaMesa(tema) {
+  if (tema.mesa.cena === MESA_DE_HOJE.cor) return new Color4(...MESA_DE_HOJE.valor, 1);
+  const cor = Color3.FromHexString(tema.mesa.cena);
+  return new Color4(cor.r, cor.g, cor.b, 1);
+}
+
 export function criarPartida({ engine, havok, audio, entrada, tela, leve = false, def, indice, dif, acoes, visual = VISUAL_PADRAO }) {
   entrada.limparAtalhos();
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.29, 0.23, 0.17, 1);
+  scene.clearColor = corDaMesa(visual.tema);
   scene.enablePhysics(new Vector3(0, GRAVIDADE, 0), new HavokPlugin(false, havok));
   const fisica = scene.getPhysicsEngine();
 
@@ -46,7 +54,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
   const hud = new Hud(scene, { titulo, dificuldade: dif.nome }, entrada);
 
   const plataformas = new Map();
-  const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas });
+  const fase = construirFase(def, { scene, sombras: luz.sombras, brilho, efeitos, audio, plataformas, tema: visual.tema });
   const tinta = tintaDaFase(def, dif);
   const tintaPrevista = tintaPrevistaNosCheckpoints(
     { trechos: trechosDaFase(def), frascos: def.frascos ?? [], checkpoints: def.checkpoints ?? [] },
@@ -246,7 +254,7 @@ export function criarPartida({ engine, havok, audio, entrada, tela, leve = false
       });
     }
     virandoPagina = true;
-    virarPagina(scene, cam.camera).then((p) => {
+    virarPagina(scene, cam.camera, visual.tema).then((p) => {
       if (scene.isDisposed) return;
       virandoPagina = false;
       paginaVirada = p;

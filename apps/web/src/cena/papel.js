@@ -1,4 +1,5 @@
 import { DynamicTexture, StandardMaterial, Color3, Texture } from "@babylonjs/core";
+import { TEMA_PADRAO } from "../skins/catalogo.js";
 
 export const CORES = {
   papel: "#fbf7ea",
@@ -28,14 +29,68 @@ function granular(ctx, largura, altura, quantidade, cor) {
   ctx.globalAlpha = 1;
 }
 
-export function texturaPautada(scene) {
-  const tam = 1024;
-  const tex = novaTextura("pautada", tam, tam, scene);
-  const ctx = tex.getContext();
-  ctx.fillStyle = CORES.papel;
+const ESTRELAS_DA_MARCA = [
+  [90, 120, 9],
+  [260, 60, 6],
+  [430, 210, 11],
+  [610, 90, 7],
+  [880, 160, 10],
+  [150, 420, 7],
+  [520, 470, 9],
+  [960, 520, 6],
+  [70, 700, 10],
+  [330, 640, 6],
+  [470, 860, 8],
+  [700, 760, 11],
+  [900, 900, 7],
+  [220, 940, 9],
+];
+
+function estrela(ctx, x, y, raio) {
+  ctx.beginPath();
+  for (let i = 0; i <= 10; i++) {
+    const r = i % 2 ? raio * 0.42 : raio;
+    const ang = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const px = x + Math.cos(ang) * r;
+    const py = y + Math.sin(ang) * r;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function desenharMarcaDagua(ctx, tam, tema) {
+  const marca = tema.marcaDagua;
+  if (!marca) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(marca.opacidade, 0.08);
+  ctx.fillStyle = tema.margem;
+  for (const [x, y, r] of ESTRELAS_DA_MARCA) estrela(ctx, (x * tam) / 1024, (y * tam) / 1024, (r * tam) / 1024);
+  const cx = tam * 0.7;
+  const cy = tam * 0.34;
+  const raio = tam * 0.06;
+  const espessura = tam * 0.012;
+  const giro = -0.35;
+  const aneis = [
+    [raio * 1.8 + espessura, raio * 0.45 + espessura, false],
+    [raio * 1.8, raio * 0.45, true],
+  ];
+  ctx.beginPath();
+  ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+  for (const [rx, ry, inverso] of aneis) {
+    ctx.moveTo(cx + rx * Math.cos(giro), cy + rx * Math.sin(giro));
+    ctx.ellipse(cx, cy, rx, ry, giro, 0, Math.PI * 2, inverso);
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
+export function desenharPautado(ctx, tam, tema = TEMA_PADRAO.visual) {
+  ctx.fillStyle = tema.papel;
   ctx.fillRect(0, 0, tam, tam);
   granular(ctx, tam, tam, 6000, "#000");
-  ctx.strokeStyle = CORES.pauta;
+  desenharMarcaDagua(ctx, tam, tema);
+  ctx.strokeStyle = tema.pauta;
   ctx.lineWidth = 3;
   for (let y = 32; y < tam; y += 64) {
     ctx.beginPath();
@@ -43,19 +98,14 @@ export function texturaPautada(scene) {
     ctx.lineTo(tam, y);
     ctx.stroke();
   }
-  tex.update();
-  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  return tex;
 }
 
-export function texturaQuadriculada(scene) {
-  const tam = 1024;
-  const tex = novaTextura("quadriculada", tam, tam, scene);
-  const ctx = tex.getContext();
-  ctx.fillStyle = "#f3ecd8";
+export function desenharQuadriculado(ctx, tam, tema = TEMA_PADRAO.visual) {
+  ctx.fillStyle = tema.papelQuadriculado;
   ctx.fillRect(0, 0, tam, tam);
   granular(ctx, tam, tam, 6000, "#000");
-  ctx.strokeStyle = "#c9c0a8";
+  desenharMarcaDagua(ctx, tam, tema);
+  ctx.strokeStyle = tema.grade;
   ctx.lineWidth = 2;
   for (let p = 0; p <= tam; p += 64) {
     ctx.beginPath();
@@ -65,10 +115,31 @@ export function texturaQuadriculada(scene) {
     ctx.lineTo(tam, p);
     ctx.stroke();
   }
-  tex.update();
-  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  return tex;
 }
+
+export function desenharLiso(ctx, tam, tema = TEMA_PADRAO.visual) {
+  ctx.fillStyle = tema.papelLiso;
+  ctx.fillRect(0, 0, tam, tam);
+  granular(ctx, tam, tam, 9000, "#000");
+  desenharMarcaDagua(ctx, tam, tema);
+}
+
+function texturaDePapel(nome, desenhar) {
+  return (scene, tema = TEMA_PADRAO.visual) => {
+    const tam = 1024;
+    const tex = novaTextura(nome, tam, tam, scene);
+    desenhar(tex.getContext(), tam, tema);
+    tex.update();
+    tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+    return tex;
+  };
+}
+
+export const texturaPautada = texturaDePapel("pautada", desenharPautado);
+
+export const texturaQuadriculada = texturaDePapel("quadriculada", desenharQuadriculado);
+
+export const texturaLisa = texturaDePapel("lisa", desenharLiso);
 
 export function materialPapel(scene, nome, textura, uEscala = 1, vEscala = 1) {
   const mat = new StandardMaterial(nome, scene);
@@ -117,7 +188,7 @@ export function desenharTexto(linhas, tamanho = 64, cor = CORES.grafite) {
   };
 }
 
-export function desenharRasgo(ctx, largura, altura) {
+export function desenharRasgo(ctx, largura, altura, tema = TEMA_PADRAO.visual) {
   const borda = 26;
   const pontos = [];
   for (let x = 0; x <= largura; x += 18) pontos.push([x, borda + (Math.random() - 0.5) * borda]);
@@ -133,11 +204,23 @@ export function desenharRasgo(ctx, largura, altura) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = CORES.mesa;
+  ctx.fillStyle = tema.mesa.rasgo;
   ctx.beginPath();
   caminho.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   ctx.fill();
+
+  if (tema.veio === "estrelas") {
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    for (let y = borda + 40; y < altura; y += 34) {
+      for (let x = 24 + Math.random() * 30; x < largura - 20; x += 60 + Math.random() * 70) {
+        ctx.beginPath();
+        ctx.arc(x, y + (Math.random() - 0.5) * 24, 1.5 + Math.random() * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return;
+  }
 
   ctx.strokeStyle = "rgba(0,0,0,0.18)";
   ctx.lineWidth = 3;
@@ -195,18 +278,6 @@ export function desenharDoodle(tipo, cor = CORES.tinta, opacidade = 0.55) {
     }
     ctx.stroke();
   };
-}
-
-export function texturaLisa(scene) {
-  const tam = 1024;
-  const tex = novaTextura("lisa", tam, tam, scene);
-  const ctx = tex.getContext();
-  ctx.fillStyle = "#fdfbf4";
-  ctx.fillRect(0, 0, tam, tam);
-  granular(ctx, tam, tam, 9000, "#000");
-  tex.update();
-  tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  return tex;
 }
 
 function giz(ctx, cor, largura = 12) {
