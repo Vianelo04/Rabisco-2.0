@@ -3,7 +3,7 @@ import { texto, botao, aoAcionar, FONTE_GUI } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { formatarTempoPreciso } from "../../nucleo/tempo.js";
-import { obterMecanica } from "../../mecanicas/index.js";
+import { mecanicaDoCapitulo } from "../../mecanicas/index.js";
 import { destinoAoAbrirCapitulo } from "../../app/fluxo.js";
 
 const LARGURA = 680;
@@ -112,7 +112,7 @@ export function montarTelaCapitulos({ novaTela, navegaveis, mostrar, ir, audio, 
     const altura = Math.max(72, Math.min(140, Math.floor((alturaDoPainel() - RESERVADO) / Math.max(1, cartoes.length))));
     for (const c of cartoes) {
       const resumo = progresso.resumoDoCapitulo(fases, c.capitulo.id, dif.id);
-      const mecanica = obterMecanica(c.capitulo.mecanica);
+      const mecanica = mecanicaDoCapitulo(c.capitulo);
       c.liberado = resumo.liberado;
       dimensionar(c, altura);
       c.b.alpha = resumo.liberado ? 1 : 0.5;

@@ -3,7 +3,7 @@ import { texto, botao, aoAcionar, FONTE_GUI } from "../componentes.js";
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { formatarTempoPreciso } from "../../nucleo/tempo.js";
-import { obterMecanica } from "../../mecanicas/index.js";
+import { mecanicaDoCapitulo } from "../../mecanicas/index.js";
 import { destinoAoJogar, nomeDaFase } from "../../app/fluxo.js";
 import { quebrarLinhas, medidorDeTexto } from "../texto.js";
 
@@ -94,7 +94,7 @@ export function montarTelaCapitulo({ novaTela, navegaveis, mostrar, ir, capitulo
 
   function montarHistoria(capitulo, altura) {
     esquerda.clearControls();
-    const mecanica = obterMecanica(capitulo.mecanica);
+    const mecanica = mecanicaDoCapitulo(capitulo);
     for (let tamanho = 23; tamanho >= 15; tamanho--) {
       const historia = capitulo.historia.flatMap((l) => quebrarLinhas(l, COLUNA_ESQUERDA - 6, medir(tamanho)));
       const descricao = quebrarLinhas(mecanica.descricao ?? "", COLUNA_ESQUERDA - 6, medir(tamanho - 1));

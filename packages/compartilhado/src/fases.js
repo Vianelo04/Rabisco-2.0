@@ -24,7 +24,7 @@ export const FASES_OFICIAIS = Object.freeze(
   ].map((fase) => Object.freeze(fase))
 );
 
-export const FASES_EM_TESTE = Object.freeze([].map((fase) => Object.freeze(fase)));
+export const FASES_EM_TESTE = Object.freeze([{ id: "multipla-escolha", capitulo: "prova" }].map((fase) => Object.freeze(fase)));
 
 const FASES_POR_ID = new Map(FASES_OFICIAIS.map((fase) => [fase.id, fase]));
 const FASES_EM_TESTE_POR_ID = new Map(FASES_EM_TESTE.map((fase) => [fase.id, fase]));

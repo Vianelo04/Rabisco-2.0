@@ -11,6 +11,7 @@ import { quimica } from "./capitulo3/quimica.js";
 import { historia } from "./capitulo4/historia.js";
 import { ingles } from "./capitulo4/ingles.js";
 import { ultimaPagina } from "./capitulo4/ultimaPagina.js";
+import { multiplaEscolha } from "./capitulo5/multiplaEscolha.js";
 
 export const CAPITULOS = [
   {
@@ -64,5 +65,22 @@ export const CAPITULOS = [
       "Derrube pesos nos botões, abra os portões e prenda a Borracha de uma vez.",
     ],
     fases: [historia, ingles, ultimaPagina],
+  },
+  {
+    id: "prova",
+    numero: 5,
+    titulo: "A Prova Final",
+    mecanica: "vento",
+    cor: "#d64545",
+    mecanicaNoMenu: {
+      nome: "Marcar a resposta",
+      descricao: "Um traço que termina dentro da bolinha marca a resposta e abre a porta.",
+    },
+    historia: [
+      "O dono do caderno precisou do clipe para prender a prova, e a Borracha escapou.",
+      "Agora ela quer apagar a prova final inteira.",
+      "Cada questão pede um pincel do estojo.",
+    ],
+    fases: [multiplaEscolha],
   },
 ];

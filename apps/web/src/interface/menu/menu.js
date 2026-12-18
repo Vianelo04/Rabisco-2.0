@@ -16,7 +16,7 @@ import { texto, botao, aoAcionar, criarNavegacao, escalarInterface } from "../co
 import { CORES } from "../../cena/papel.js";
 import { DIFICULDADES } from "../../nucleo/dificuldades.js";
 import { progresso } from "../../nucleo/progresso.js";
-import { obterMecanica } from "../../mecanicas/index.js";
+import { mecanicaDoCapitulo } from "../../mecanicas/index.js";
 import { mensagemDoFinal, nomeDaFase } from "../../app/fluxo.js";
 import { estaDisponivel, jogadorAtual, verificarConexao } from "../../servicos/ranking.js";
 import { fecharTodasAsFolhas } from "../folhas/folha.js";
@@ -231,7 +231,7 @@ export function criarMenu({ engine, audio, entrada, fases, capitulos, acoes, des
     if (!capitulo) return mostrar("capitulos");
     progresso.marcarAbertura(capitulo.id);
     telaCapitulo.abrir(capitulo.id);
-    const mecanica = obterMecanica(capitulo.mecanica);
+    const mecanica = mecanicaDoCapitulo(capitulo);
     const comFase = fase != null && fases[fase];
     pagina.mostrar({
       rotulo: `Capítulo ${capitulo.numero}`,
