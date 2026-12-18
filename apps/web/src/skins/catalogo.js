@@ -2,6 +2,7 @@ export const CATEGORIAS = ["personagem", "borracha", "tema"];
 
 export const PACOTES = {
   espaco: { id: "espaco", nome: "Espaço" },
+  ferias: { id: "ferias", nome: "Férias" },
 };
 
 export const PERSONAGEM_PADRAO = {
@@ -48,14 +49,14 @@ const ASTRONAUTA = {
   pacote: "espaco",
   gratis: false,
   visual: {
-    cabeca: "#eef3ff",
+    cabeca: "#e6eeff",
     cachecol: "#ff7043",
     acessorios: [
       {
         forma: "toro",
         cor: "#b8c2d6",
         posicao: [0, 0.19, 0],
-        medidas: { diametro: 0.5, espessura: 0.06 },
+        medidas: { diametro: 0.5, espessura: 0.09 },
       },
       {
         forma: "caixa",
@@ -67,7 +68,7 @@ const ASTRONAUTA = {
         forma: "cilindro",
         cor: "#ff7043",
         posicao: [-0.13, -0.39, 0],
-        medidas: { diametro: 0.09, altura: 0.08 },
+        medidas: { diametro: 0.09, altura: 0.09 },
       },
       {
         forma: "cilindro",
@@ -113,7 +114,77 @@ const ESTRELAS = {
   },
 };
 
-export const SKINS = [PERSONAGEM_PADRAO, ASTRONAUTA, BORRACHA_PADRAO, METEORO, TEMA_PADRAO, ESTRELAS];
+const FERIAS_BONECO = {
+  id: "rabisco-de-ferias",
+  categoria: "personagem",
+  nome: "Rabisco de Férias",
+  pacote: "ferias",
+  gratis: false,
+  visual: {
+    cabeca: "#fffcf2",
+    cachecol: "#2bb3a8",
+    acessorios: [
+      {
+        forma: "cilindro",
+        cor: "#e9c46a",
+        posicao: [0, 0.66, 0],
+        medidas: { diametro: 0.7, altura: 0.09 },
+      },
+      {
+        forma: "cilindro",
+        cor: "#e9c46a",
+        posicao: [0, 0.78, 0],
+        medidas: { diametro: 0.36, altura: 0.16 },
+      },
+      {
+        forma: "cilindro",
+        cor: "#ff7b6b",
+        posicao: [0, 0.72, 0],
+        medidas: { diametro: 0.38, altura: 0.09 },
+      },
+    ],
+  },
+};
+
+const PICOLE = {
+  id: "picole",
+  categoria: "borracha",
+  nome: "Borracha Picolé",
+  pacote: "ferias",
+  gratis: false,
+  visual: { corpo: "#ffab5a", capa: "#258a7d", farelo: ["#ffab5a", "#ffd6a5"] },
+};
+
+const CADERNO_DE_FERIAS = {
+  id: "caderno-de-ferias",
+  categoria: "tema",
+  nome: "Caderno de Férias",
+  pacote: "ferias",
+  gratis: false,
+  visual: {
+    papel: "#fdf3e1",
+    pauta: "#7fcfd8",
+    papelQuadriculado: "#f7ebd5",
+    grade: "#c9bc9c",
+    papelLiso: "#fefaf0",
+    margem: "#ff7b6b",
+    mesa: { cena: "#2a404f", rasgo: "#2a404f" },
+    veio: "ondas",
+    marcaDagua: { desenho: "conchas", opacidade: 0.06 },
+  },
+};
+
+export const SKINS = [
+  PERSONAGEM_PADRAO,
+  ASTRONAUTA,
+  FERIAS_BONECO,
+  BORRACHA_PADRAO,
+  METEORO,
+  PICOLE,
+  TEMA_PADRAO,
+  ESTRELAS,
+  CADERNO_DE_FERIAS,
+];
 
 export const PADROES = {
   personagem: PERSONAGEM_PADRAO,
