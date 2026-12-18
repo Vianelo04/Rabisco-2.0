@@ -17,7 +17,11 @@ apps/web/src/skins/
   loja.js            interface da loja e aviso do pacote
   lojas/nenhuma.js   loja da versão online: não vende nada
 apps/web/src/interface/folhas/folhaSkins.js   folha de skins aberta pela capa
-apps/web/src/interface/textosDasSkins.js      abas, cartões e estados da folha
+apps/web/src/interface/textosDasSkins.js      abas, cartões, estados da folha e cartão do pacote completo
+apps/web/src/jogo/derrota.js                  poses de derrota dos pacotes completos (osso)
+apps/web/src/cena/doodlesDoTema.js            desenhos do fundo que trocam por tema (samambaia, ovo)
+apps/web/src/fases/itensDoTema.js             itens do mapa por tema (ovo, folha de tinta, ninho)
+apps/web/public/skins/                        imagem de cada pacote completo para a folha
 scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
 ```
 
@@ -33,9 +37,9 @@ scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
 
 Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada além disso. O validador recusa qualquer chave que não seja visual, então uma skin nunca consegue mexer em regra de jogo.
 
-- **Personagem**: `cabeca`, `cachecol` e `acessorios`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro` ou `toro`) com cor, posição, rotação e medidas. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão. A menor medida de cada peça é de pelo menos 0,09, para a cor aparecer por dentro do contorno de grafite; só um traço de propósito, como a antena do Astronauta, pode ter 0,04 ou menos.
-- **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta).
-- **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa e uma marca-d'água opcional com opacidade de no máximo 0,08.
+- **Personagem**: `cabeca`, `cachecol`, `acessorios` e, se quiser, `derrota`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro`, `toro`, `cone` ou `capsula`); são no máximo 6 por boneco. Cada um tem cor, posição, rotação e medidas, e a cápsula não pode ser mais larga que alta. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão. A menor medida de cada peça é de pelo menos 0,09, para a cor aparecer por dentro do contorno de grafite; só um traço de propósito, como a antena do Astronauta, pode ter 0,04 ou menos.
+- **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta) e `forma` (hoje só `osso`).
+- **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa e uma marca-d'água opcional com opacidade de no máximo 0,08. Pode ter também `doodles` (troca de desenhos do fundo) e `itens` (troca dos itens do mapa).
 
 Veios (`VEIOS_DA_MESA` em `cena/papel.js`): `madeira`, `estrelas`, `ondas` e `pegadas`. Marcas-d'água (`MARCAS_DAGUA`): `estrelas`, `conchas` e `folhas`. Ondas, pegadas, conchas e folhas são formas de `cena/carimbos.js` repetidas em grade por `carimbar` (passo, início e giro alternado por linha). Um nome novo só entra no validador junto com o desenho; o teste de `tema.test.js` falha se um lado tiver nome que o outro não tem.
 
@@ -47,6 +51,22 @@ Veios (`VEIOS_DA_MESA` em `cena/papel.js`): `madeira`, `estrelas`, `ondas` e `pe
    - Borrachas: corpo entre 1,5:1 e 1,95:1 de contraste com o papel de cada tema, capa com contraste parecido com o da Clássica, e capa e farelo longe do vermelho de perigo;
    - boneco: o cachecol continua visível em todos os papéis, a cabeça se destaca da folha pautada de cada tema pelo menos como a do Rabisco no Caderno (1,044:1), e nenhum acessório fica na faixa entre traço e peça (entre 0,04 e 0,09).
 3. Abra as fases de cada capítulo com a skin equipada e confira as anotações, os perigos e a tinta.
+
+## Pacote completo
+
+Há duas faixas de pacote. O de **cor** troca cores e acessórios, como Espaço e Férias. O **completo** também usa as camadas abaixo; Dinossauros é o piloto. Um pacote é completo quando alguma skin dele tem `forma`, `doodles`, `itens` ou `derrota` (`pacoteCompleto` em `textosDasSkins.js`), e o cartão da folha lista sozinho o que ele muda (`camadasDoPacote`).
+
+| camada        | chave                | Dinossauros                                       | o que nunca muda                                                                       |
+| ------------- | -------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| boneco        | `acessorios` (até 6) | focinho de cápsula, três espinhos e rabo de cone  | cápsula de colisão, sombras, olhos e envelope                                          |
+| Borracha      | `forma: "osso"`      | osso com quatro bulbos, capa no lado de trás      | caixa de colisão 2,3 x 2,5, rosto, contorno 0,04, farelo                               |
+| fundo         | `doodles`            | flor vira samambaia, balão da Física vira ovo     | tamanho, posição e camada; um tom só, sem vermelho, sem passar a opacidade do original |
+| itens do mapa | `itens`              | checkpoint ovo, tinta numa folha, saída num ninho | posição, gatilho, brilho, dourado do checkpoint ativo e azul da tinta                  |
+| derrota       | `derrota: "osso"`    | osso que quica 0,5 s onde o boneco caiu           | puf, tempo para reviver (750 ms) e para o fim (700 ms)                                 |
+
+Perigos, colisão, tempo, respawn e a cor da tinta nunca mudam por skin. `test/skins/pacoteCompleto.test.js` monta as 13 fases com e sem o Caderno Jurássico e confere chão, perigos, corpos de física, posições dos itens e canvas de 256 px; confere também que a Borracha de osso pega o jogador nos mesmos lugares que a de hoje e que a pose de derrota só gira e muda de escala.
+
+Para fazer outro pacote completo: desenhe as trocas com formas simples (`cena/doodlesDoTema.js`, `fases/itensDoTema.js`, `jogo/derrota.js`, `MOLDES_DA_BORRACHA` em `jogo/borracha.js`), acrescente o nome no validador (`TROCAS_DE_DOODLE`, `ITENS_DO_TEMA`, `DERROTAS`, `FORMAS_DA_BORRACHA`), ponha a imagem em `public/skins/<pacote>.webp` (640 x 360, sem HUD) e o campo `imagem` em `PACOTES`.
 
 ## Posse
 
@@ -100,7 +120,7 @@ A versão online usa a loja `nenhuma` (`lojas/nenhuma.js`): `vende` é falso, en
 { id, vende, possuiPacote(idDoPacote), abrirCompra(idDoPacote), atualizarPosse() }
 ```
 
-`criarLoja` confere esse formato e cai na loja `nenhuma` se faltar algo. O catálogo não sabe nada de loja: o mapa entre pacote e produto da loja fica dentro do adaptador.
+Se a loja tiver também `precoDoPacote(idDoPacote)`, o texto que ela devolver aparece no cartão do pacote completo enquanto ele não for do jogador. `criarLoja` confere esse formato e cai na loja `nenhuma` se faltar algo. O catálogo não sabe nada de loja: o mapa entre pacote e produto da loja fica dentro do adaptador.
 
 Para a versão da Steam, a ideia é um adaptador `lojas/steam.js` com um mapa como `{ espaco: <AppID da DLC> }`. A Steam exige que o que é vendido dentro do jogo use o pagamento dela, então cada pacote vira uma DLC. Pela documentação do Steamworks, `possuiPacote` consultaria `BIsDlcInstalled` e `abrirCompra` abriria a página da DLC na sobreposição da Steam. Isso ainda é hipótese: precisa ser conferido quando o jogo tiver página na Steam e a biblioteca escolhida para ligar o jogo a ela.
 
