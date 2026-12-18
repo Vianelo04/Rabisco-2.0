@@ -25,11 +25,11 @@ scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
 
 ## Catálogo
 
-| categoria  | padrão grátis     | pacote Espaço        | pacote Férias     |
-| ---------- | ----------------- | -------------------- | ----------------- |
-| personagem | Rabisco           | Astronauta           | Rabisco de Férias |
-| borracha   | Borracha Clássica | Borracha Meteoro     | Borracha Picolé   |
-| tema       | Caderno           | Caderno das Estrelas | Caderno de Férias |
+| categoria  | padrão grátis     | pacote Espaço        | pacote Férias     | pacote Dinossauros |
+| ---------- | ----------------- | -------------------- | ----------------- | ------------------ |
+| personagem | Rabisco           | Astronauta           | Rabisco de Férias | Rabissauro         |
+| borracha   | Borracha Clássica | Borracha Meteoro     | Borracha Picolé   | Borracha Fóssil    |
+| tema       | Caderno           | Caderno das Estrelas | Caderno de Férias | Caderno Jurássico  |
 
 Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada além disso. O validador recusa qualquer chave que não seja visual, então uma skin nunca consegue mexer em regra de jogo.
 
@@ -68,7 +68,7 @@ npm run criar-codigo -- --lote teste-04 --pacote espaco --quantidade 3 --ate 202
 
 O script mostra os códigos uma única vez (guarde fora do repositório) e a linha para colar na lista `LOTES` de `apps/web/src/skins/codigos.js`. Use nomes de lote neutros, sem nome de pessoa.
 
-Para cancelar um lote, acrescente `revogado: true` nele. Quem resgatou perde as skins daquele lote, e o código passa a responder "Esse código não vale mais.". Quando a data `ate` passa, acontece o mesmo e o código responde "Esse código venceu.". Os lotes `teste-01` a `teste-03` liberam o Espaço e valem até 17/01/2027. O `teste-04` libera o Férias e vale até 31/01/2027.
+Para cancelar um lote, acrescente `revogado: true` nele. Quem resgatou perde as skins daquele lote, e o código passa a responder "Esse código não vale mais.". Quando a data `ate` passa, acontece o mesmo e o código responde "Esse código venceu.". Os lotes `teste-01` a `teste-03` liberam o Espaço e valem até 17/01/2027. O `teste-04` libera o Férias e o `teste-05` libera o Dinossauros; os dois valem até 31/01/2027. Com eles são 5 lotes ativos, o máximo: o próximo pacote precisa esperar um lote vencer ou ser revogado.
 
 O resgate usa `crypto.subtle`, que o navegador só libera em https ou em localhost. Em outro endereço a folha avisa que precisa do endereço oficial do jogo.
 
