@@ -142,7 +142,7 @@ describe("legibilidade do boneco", () => {
         ? m.diametro
         : forma === "caixa"
           ? Math.min(m.largura, m.altura, m.profundidade)
-          : forma === "cilindro"
+          : ["cilindro", "cone", "capsula"].includes(forma)
             ? Math.min(m.diametro, m.altura)
             : m.espessura;
     const falhas = [];

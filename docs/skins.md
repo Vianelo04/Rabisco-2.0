@@ -29,16 +29,16 @@ scripts/criar-codigo-de-skin.mjs              cria um lote de códigos
 
 ## Catálogo
 
-| categoria  | padrão grátis     | pacote Espaço        | pacote Férias     | pacote Dinossauros |
-| ---------- | ----------------- | -------------------- | ----------------- | ------------------ |
-| personagem | Rabisco           | Astronauta           | Rabisco de Férias | Rabissauro         |
-| borracha   | Borracha Clássica | Borracha Meteoro     | Borracha Picolé   | Borracha Fóssil    |
-| tema       | Caderno           | Caderno das Estrelas | Caderno de Férias | Caderno Jurássico  |
+| categoria  | padrão grátis     | pacote Espaço        | pacote Férias     | pacote Dinossauros  |
+| ---------- | ----------------- | -------------------- | ----------------- | ------------------- |
+| personagem | Rabisco           | Astronauta           | Rabisco de Férias | Rabissauro          |
+| borracha   | Borracha Clássica | Borracha Meteoro     | Borracha Picolé   | Meteoro da Extinção |
+| tema       | Caderno           | Caderno das Estrelas | Caderno de Férias | Caderno Jurássico   |
 
 Cada skin tem `id`, `categoria`, `nome`, `pacote`, `gratis` e `visual`, e nada além disso. O validador recusa qualquer chave que não seja visual, então uma skin nunca consegue mexer em regra de jogo.
 
 - **Personagem**: `cabeca`, `cachecol`, `acessorios` e, se quiser, `derrota`. Cada acessório é uma forma simples (`esfera`, `caixa`, `cilindro`, `toro`, `cone` ou `capsula`); são no máximo 6 por boneco. Cada um tem cor, posição, rotação e medidas, e a cápsula não pode ser mais larga que alta. Todos precisam caber no envelope do boneco (`ENVELOPE` em `validador.js`), para não parecer maior que a caixa de colisão. A menor medida de cada peça é de pelo menos 0,09, para a cor aparecer por dentro do contorno de grafite; só um traço de propósito, como a antena do Astronauta, pode ter 0,04 ou menos.
-- **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta) e `forma` (hoje só `osso`).
+- **Borracha**: `corpo`, `capa` e, se quiser, `farelo` (cores dos pedacinhos que ela solta) e `forma` (hoje só `meteoro`).
 - **Tema**: cores do papel pautado, quadriculado e liso, da pauta, da grade, da margem e da mesa, o veio da mesa e uma marca-d'água opcional com opacidade de no máximo 0,08. Pode ter também `doodles` (troca de desenhos do fundo) e `itens` (troca dos itens do mapa).
 
 Veios (`VEIOS_DA_MESA` em `cena/papel.js`): `madeira`, `estrelas`, `ondas` e `pegadas`. Marcas-d'água (`MARCAS_DAGUA`): `estrelas`, `conchas` e `folhas`. Ondas, pegadas, conchas e folhas são formas de `cena/carimbos.js` repetidas em grade por `carimbar` (passo, início e giro alternado por linha). Um nome novo só entra no validador junto com o desenho; o teste de `tema.test.js` falha se um lado tiver nome que o outro não tem.
@@ -59,12 +59,12 @@ Há duas faixas de pacote. O de **cor** troca cores e acessórios, como Espaço 
 | camada        | chave                | Dinossauros                                       | o que nunca muda                                                                       |
 | ------------- | -------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | boneco        | `acessorios` (até 6) | focinho de cápsula, três espinhos e rabo de cone  | cápsula de colisão, sombras, olhos e envelope                                          |
-| Borracha      | `forma: "osso"`      | osso com quatro bulbos, capa no lado de trás      | caixa de colisão 2,3 x 2,5, rosto, contorno 0,04, farelo                               |
+| Borracha      | `forma: "meteoro"`   | rocha com crateras e chama atrás                  | caixa de colisão 2,3 x 2,5, rosto, contorno 0,04, farelo                               |
 | fundo         | `doodles`            | flor vira samambaia, balão da Física vira ovo     | tamanho, posição e camada; um tom só, sem vermelho, sem passar a opacidade do original |
 | itens do mapa | `itens`              | checkpoint ovo, tinta numa folha, saída num ninho | posição, gatilho, brilho, dourado do checkpoint ativo e azul da tinta                  |
 | derrota       | `derrota: "osso"`    | osso que quica 0,5 s onde o boneco caiu           | puf, tempo para reviver (750 ms) e para o fim (700 ms)                                 |
 
-Perigos, colisão, tempo, respawn e a cor da tinta nunca mudam por skin. `test/skins/pacoteCompleto.test.js` monta as 13 fases com e sem o Caderno Jurássico e confere chão, perigos, corpos de física, posições dos itens e canvas de 256 px; confere também que a Borracha de osso pega o jogador nos mesmos lugares que a de hoje e que a pose de derrota só gira e muda de escala.
+Perigos, colisão, tempo, respawn e a cor da tinta nunca mudam por skin. `test/skins/pacoteCompleto.test.js` monta as 13 fases com e sem o Caderno Jurássico e confere chão, perigos, corpos de física, posições dos itens e canvas de 256 px; confere também que a Borracha meteoro pega o jogador nos mesmos lugares que a de hoje e que a pose de derrota só gira e muda de escala.
 
 Para fazer outro pacote completo: desenhe as trocas com formas simples (`cena/doodlesDoTema.js`, `fases/itensDoTema.js`, `jogo/derrota.js`, `MOLDES_DA_BORRACHA` em `jogo/borracha.js`), acrescente o nome no validador (`TROCAS_DE_DOODLE`, `ITENS_DO_TEMA`, `DERROTAS`, `FORMAS_DA_BORRACHA`), ponha a imagem em `public/skins/<pacote>.webp` (640 x 360, sem HUD) e o campo `imagem` em `PACOTES`.
 

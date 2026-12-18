@@ -26,7 +26,7 @@ import { camadasDoPacote, cartoesDePacotes, pacoteCompleto } from "../../src/int
 
 const WASM = new URL("../../../../node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.url);
 const RABISSAURO = skinPorId("rabissauro");
-const FOSSIL = skinPorId("fossil");
+const METEORO = skinPorId("meteoro-da-extincao");
 const JURASSICO = skinPorId("caderno-jurassico");
 const PERIGO = "#d64545";
 
@@ -131,7 +131,7 @@ describe("regras do pacote completo", () => {
   it("recusa camadas desconhecidas, trocas vazias e boneco com mais de 6 peças", () => {
     const comVisual = (skin, visual) => errosDaSkin({ ...skin, visual: { ...skin.visual, ...visual } });
     expect(comVisual(RABISSAURO, { derrota: "explosao" })).toContain("derrota inválida");
-    expect(comVisual(FOSSIL, { forma: "estrela" })).toContain("forma inválida");
+    expect(comVisual(METEORO, { forma: "estrela" })).toContain("forma inválida");
     expect(comVisual(JURASSICO, { doodles: {} })).toContain("doodles inválidos");
     expect(comVisual(JURASSICO, { doodles: { tachinha: "ovo" } })).toContain("doodles inválidos");
     expect(comVisual(JURASSICO, { doodles: { constructor: "ovo" } })).toContain("doodles inválidos");
@@ -242,7 +242,7 @@ describe("pose de derrota", () => {
   });
 });
 
-describe("Borracha de osso", () => {
+describe("Borracha meteoro", () => {
   function montar(aparencia) {
     const scene = novaCena();
     const sombras = sombrasFalsas();
@@ -255,27 +255,33 @@ describe("Borracha de osso", () => {
 
   it("ganha uma forma só, fica dentro da caixa de 2,3 por 2,5 e mantém rosto, contorno e farelo", () => {
     const padrao = montar();
-    const { scene, sombras, borracha } = montar(FOSSIL.visual);
+    const { scene, sombras, borracha } = montar(METEORO.visual);
     const nomes = scene.meshes.map((m) => m.name);
-    expect(nomes.filter((n) => !padrao.scene.meshes.some((m) => m.name === n))).toEqual(["borrachaBulbos"]);
+    expect(nomes.filter((n) => !padrao.scene.meshes.some((m) => m.name === n))).toEqual(["borrachaExtra"]);
     expect(scene.meshes.length - padrao.scene.meshes.length).toBe(1);
-    expect(sombras.nomes).toEqual([...padrao.sombras.nomes, "borrachaBulbos"]);
+    expect(sombras.nomes).toEqual([...padrao.sombras.nomes, "borrachaExtra"]);
     expect(rosto(scene)).toEqual(rosto(padrao.scene));
-    for (const nome of ["borrachaCorpo", "borrachaBulbos"]) {
+    for (const nome of ["borrachaCorpo", "borrachaExtra"]) {
       const malha = scene.meshes.find((m) => m.name === nome);
       const { min, max } = caixaEm(malha, borracha.corpoNo);
       expect(Math.max(-min[0], max[0])).toBeLessThanOrEqual(1.15 + 1e-3);
       expect(Math.max(-min[1], max[1])).toBeLessThanOrEqual(1.25 + 1e-3);
       expect(Math.max(-min[2], max[2])).toBeLessThanOrEqual(0.7 + 1e-3);
+    }
+    for (const nome of ["borrachaCorpo", "borrachaExtra", "borrachaCapa"]) {
+      const malha = scene.getMeshByName(nome);
       expect(malha.renderOutline).toBe(true);
       expect(malha.outlineWidth).toBe(0.04);
       expect(malha.parent).toBe(borracha.corpoNo);
     }
-    const capa = caixaEm(scene.getMeshByName("borrachaCapa"), borracha.corpoNo);
+    const corpoDeHoje = caixaEm(padrao.scene.getMeshByName("borrachaCorpo"), padrao.borracha.corpoNo);
     const capaDeHoje = caixaEm(padrao.scene.getMeshByName("borrachaCapa"), padrao.borracha.corpoNo);
-    for (let i = 0; i < 3; i++) {
-      expect(capa.min[i]).toBeGreaterThanOrEqual(capaDeHoje.min[i] - 1e-3);
-      expect(capa.max[i]).toBeLessThanOrEqual(capaDeHoje.max[i] + 1e-3);
+    for (const nome of ["borrachaCorpo", "borrachaExtra", "borrachaCapa"]) {
+      const { min, max } = caixaEm(scene.getMeshByName(nome), borracha.corpoNo);
+      for (let i = 0; i < 3; i++) {
+        expect(min[i]).toBeGreaterThanOrEqual(Math.min(corpoDeHoje.min[i], capaDeHoje.min[i]) - 1e-3);
+        expect(max[i]).toBeLessThanOrEqual(Math.max(corpoDeHoje.max[i], capaDeHoje.max[i]) + 1e-3);
+      }
     }
     expect(scene.particleSystems).toHaveLength(padrao.scene.particleSystems.length);
     expect(borracha.farelos.getCapacity()).toBe(padrao.borracha.farelos.getCapacity());
@@ -297,7 +303,7 @@ describe("Borracha de osso", () => {
     };
     const hoje = resultado();
     expect(hoje.some(Boolean)).toBe(true);
-    expect(resultado(FOSSIL.visual)).toEqual(hoje);
+    expect(resultado(METEORO.visual)).toEqual(hoje);
   });
 });
 
@@ -452,14 +458,14 @@ describe("cartão do pacote completo", () => {
       podeEquipar: false,
       pedeCodigo: true,
     });
-    expect(cartoes[0].skins).toEqual(["rabissauro", "fossil", "caderno-jurassico"]);
+    expect(cartoes[0].skins).toEqual(["rabissauro", "meteoro-da-extincao", "caderno-jurassico"]);
   });
 
   it("depois do código pode equipar o pacote inteiro e então aparece equipado", () => {
     const posse = { fonte: "codigo", ref: "teste-d", em: "2026-12-18T12:00:00.000Z" };
     const colecao = colecaoCom({
       versao: 1,
-      posse: { rabissauro: posse, fossil: posse, "caderno-jurassico": posse },
+      posse: { rabissauro: posse, "meteoro-da-extincao": posse, "caderno-jurassico": posse },
       equipadas: { personagem: "rabisco", borracha: "classica", tema: "caderno" },
       resgatados: ["teste-d"],
     });

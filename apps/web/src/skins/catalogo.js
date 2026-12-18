@@ -225,13 +225,13 @@ const RABISSAURO = {
   },
 };
 
-const FOSSIL = {
-  id: "fossil",
+const METEORO_DA_EXTINCAO = {
+  id: "meteoro-da-extincao",
   categoria: "borracha",
-  nome: "Borracha Fóssil",
+  nome: "Meteoro da Extinção",
   pacote: "dinossauros",
   gratis: false,
-  visual: { corpo: "#d2b98a", capa: "#4f7a3a", farelo: ["#d2b98a", "#9c8460"], forma: "osso" },
+  visual: { corpo: "#d5b69e", capa: "#a0740a", farelo: ["#ffb347", "#ffd36b"], forma: "meteoro" },
 };
 
 const CADERNO_JURASSICO = {
@@ -263,7 +263,7 @@ export const SKINS = [
   BORRACHA_PADRAO,
   METEORO,
   PICOLE,
-  FOSSIL,
+  METEORO_DA_EXTINCAO,
   TEMA_PADRAO,
   ESTRELAS,
   CADERNO_DE_FERIAS,
