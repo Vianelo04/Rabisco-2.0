@@ -2,6 +2,8 @@
 
 Continuação do **Rabisco**, o jogo de plataforma em que um bonequinho rabiscado na margem do caderno desenha o próprio caminho para fugir da Borracha.
 
+**[▶ Jogar agora no navegador](https://vianelo04.github.io/Rabisco-2.0/)** (versão atual da `main`, funciona no PC e no celular; o ranking online ainda está desligado).
+
 A versão 1.0 nasceu como trabalho da faculdade e está em [Vianelo04/Rabisco](https://github.com/Vianelo04/Rabisco). Este repositório guarda a continuação: correções, quatro capítulos com história, ranking online e suporte a celular.
 
 Criado por **João Pedro Vianelo Saçço**. A versão 1.0 foi feita em grupo com João Pedro Maniezzi, Lucas Haddad e Arthur Falcetti.
